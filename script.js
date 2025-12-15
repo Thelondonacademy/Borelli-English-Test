@@ -27,7 +27,7 @@ class CEFRTest {
     initializeEmailJS() {
         // EmailJS configuration
         this.emailJSServiceId = 'service_j3awk3k';
-        this.emailJSTemplateId = 'template_4i5u9pk';
+        this.emailJSTemplateId = 'template_c3fbcji';
         this.emailJSPublicKey = 'gvuXhLBLf6F2vkCxF';
         
         // Initialize EmailJS with your public key
