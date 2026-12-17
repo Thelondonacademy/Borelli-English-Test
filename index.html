@@ -3,119 +3,93 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Test di Livello Inglese CEFR</title>
+    <meta name="robots" content="noindex, nofollow">
+    <title>Test di livello inglese · The London Academy per Borelli</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css">
-    <!-- EmailJS SDK -->
-    <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=2">
 </head>
 <body>
-    <div class="container">
-        <!-- Welcome Screen -->
-        <div id="welcome-screen" class="screen active">
-            <div class="welcome-content">
-                <h1>Test di Livello Inglese</h1>
-                <p class="subtitle">Scopri il tuo livello CEFR con il nostro test adattivo</p>
-                <div class="test-info">
-                    <div class="info-item">
-                        <span class="info-number">20</span>
-                        <span class="info-text">Domande</span>
+    <main class="container">
+
+        <!-- Benvenuto + dati -->
+        <section id="welcome-screen" class="screen active">
+            <div class="card-head">
+                <p class="eyebrow">The London Academy · per Borelli</p>
+                <h1>Test di livello inglese</h1>
+                <p class="subtitle">Domande a scelta multipla, dal livello A1 al C2. Circa 10 minuti.</p>
+            </div>
+            <form id="start-form" class="card-body" novalidate>
+                <ul class="how">
+                    <li>Rispondi senza dizionario né traduttori: serve a capire il tuo livello reale.</li>
+                    <li>Il test sale di livello finché rispondi bene e si ferma da solo.</li>
+                    <li>Se non conosci una risposta, scegli quella che ti sembra più probabile.</li>
+                </ul>
+
+                <div class="form-group">
+                    <label for="f-name">Nome e cognome *</label>
+                    <input type="text" id="f-name" autocomplete="name" required>
+                </div>
+                <div class="form-group">
+                    <label for="f-email">Email *</label>
+                    <input type="email" id="f-email" autocomplete="email" required>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="f-company">Azienda <span class="opt">(facoltativo)</span></label>
+                        <input type="text" id="f-company" autocomplete="organization">
                     </div>
-                    <div class="info-item">
-                        <span class="info-number">10</span>
-                        <span class="info-text">Minuti</span>
-                    </div>
-                    <div class="info-item">
-                        <span class="info-number">A1-C2</span>
-                        <span class="info-text">Livelli CEFR</span>
+                    <div class="form-group">
+                        <label for="f-phone">Telefono <span class="opt">(facoltativo)</span></label>
+                        <input type="tel" id="f-phone" autocomplete="tel">
                     </div>
                 </div>
-                <p class="description">
-                    Questo test adattivo valuterà la tua competenza in inglese secondo il Quadro Comune Europeo di Riferimento (CEFR). Il test si adatta al tuo livello mentre rispondi alle domande.
-                </p>
-                <button id="start-test-btn" class="primary-btn">Inizia il Test</button>
-            </div>
-        </div>
+                <!-- honeypot anti-bot: deve restare vuoto -->
+                <div class="hp" aria-hidden="true">
+                    <label for="f-website">Website</label>
+                    <input type="text" id="f-website" tabindex="-1" autocomplete="off">
+                </div>
+                <label class="check">
+                    <input type="checkbox" id="f-privacy" required>
+                    <span>Ho letto l'<a href="https://www.thelondonacademy.it/privacy/" target="_blank" rel="noopener">informativa privacy</a> e acconsento all'invio del risultato a The London Academy. *</span>
+                </label>
+                <p id="form-error" class="form-error" role="alert"></p>
+                <button type="submit" class="primary-btn">Inizia il test</button>
+            </form>
+        </section>
 
-        <!-- Test Screen -->
-        <div id="test-screen" class="screen">
+        <!-- Test -->
+        <section id="test-screen" class="screen">
             <div class="test-header">
-                <div class="progress-container">
-                    <div class="progress-bar">
-                        <div id="progress-fill" class="progress-fill"></div>
-                    </div>
-                    <span id="question-counter" class="question-counter">Domanda 1 di 20</span>
-                </div>
-                <div class="current-level">
-                    Livello Attuale: <span id="current-level">A2</span>
+                <div class="progress-bar"><div id="progress-fill" class="progress-fill"></div></div>
+                <div class="test-meta">
+                    <span id="question-counter">Domanda 1</span>
+                    <span class="level-pill">Livello <strong id="current-level">A1</strong></span>
                 </div>
             </div>
-
-            <div class="question-container">
-                <div id="question-text" class="question-text"></div>
-                <div id="options-container" class="options-container"></div>
+            <div class="card-body">
+                <p id="question-text" class="question-text"></p>
+                <div id="options-container" class="options-container" role="radiogroup"></div>
+                <button id="next-btn" class="primary-btn" disabled>Avanti</button>
             </div>
+        </section>
 
-            <div class="test-footer">
-                <button id="next-btn" class="primary-btn" disabled>Prossima Domanda</button>
+        <!-- Risultato -->
+        <section id="result-screen" class="screen">
+            <div class="card-body center">
+                <p class="eyebrow">Il tuo livello stimato</p>
+                <div id="final-level" class="final-level"></div>
+                <p id="final-name" class="final-name"></p>
+                <p id="final-text" class="final-text"></p>
+                <p class="thanks">Grazie! Il risultato è stato inviato a The London Academy, che ti ricontatterà per proporti il percorso più adatto.</p>
+                <p id="send-status" class="send-status"></p>
             </div>
-        </div>
+        </section>
 
-        <!-- Results Screen -->
-        <div id="results-screen" class="screen">
-            <div class="results-content">
-                <div class="level-result">
-                    <h2>Il Tuo Livello di Inglese</h2>
-                    <div id="final-level" class="final-level"></div>
-                    <div id="level-description" class="level-description"></div>
-                </div>
+    </main>
 
-                <div class="detailed-results">
-                    <h3>Riepilogo del Test</h3>
-                    <div id="score-summary" class="score-summary"></div>
-                    <div id="improvement-suggestions" class="improvement-suggestions"></div>
-                </div>
-
-                <div class="contact-form">
-                    <h3>Ricevi i Risultati Dettagliati</h3>
-                    <p>Inserisci i tuoi dati per ricevere un report completo via email</p>
-                    <form id="results-form">
-                        <div class="form-group">
-                            <label for="user-name">Nome e Cognome</label>
-                            <input type="text" id="user-name" name="name" required>
-                        </div>
-                        <div class="form-group">
-                            <label for="user-email">Indirizzo Email</label>
-                            <input type="email" id="user-email" name="email" required>
-                        </div>
-                        <button type="submit" class="primary-btn">Invia Risultati</button>
-                    </form>
-                </div>
-
-                <button id="retake-test-btn" class="secondary-btn">Rifai il Test</button>
-            </div>
-        </div>
-
-        <!-- Success Screen -->
-        <div id="success-screen" class="screen">
-            <div class="success-content">
-                <div class="success-icon">✓</div>
-                <h2>Risultati Inviati con Successo!</h2>
-                <p>Controlla la tua email per i risultati dettagliati e i suggerimenti per migliorare.</p>
-                <button id="new-test-btn" class="primary-btn">Fai un Altro Test</button>
-            </div>
-        </div>
-
-        <!-- Loading Overlay -->
-        <div id="loading-overlay" class="loading-overlay">
-            <div class="spinner"></div>
-            <p>Invio dei risultati in corso...</p>
-        </div>
-    </div>
-
-    <script src="questions.js"></script>
-    <script src="script.js"></script>
+    <script src="questions.js?v=2"></script>
+    <script src="script.js?v=2"></script>
 </body>
 </html>

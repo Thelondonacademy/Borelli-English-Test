@@ -1,296 +1,76 @@
-// CEFR English Test Questions Database
-// Each question includes the question text, options, correct answer index, and explanations
+// Banca domande — Test di livello Borelli (The London Academy)
+// 8 domande per livello; il test ne estrae 5 a caso per livello.
+// "correct" = indice della risposta giusta nell'array "options" (le opzioni vengono mescolate a video).
 
-const questionsDatabase = {
+const QUESTION_BANK = {
     A1: [
-        {
-            question: "Choose the correct answer: Jane, mum's leaving really early tomorrow, so could you wake me at 7am when you leave for work? I mustn't be late for college again.",
-            options: [
-                "Tom wants to persuade Jane to take him to college tomorrow morning.",
-                "Tom would like Jane to do him a favour tomorrow morning.",
-                "Tom is reminding Jane they have to get up early tomorrow morning."
-            ],
-            correct: 1,
-            explanation: "Tom is asking Jane for a favor - to wake him up at 7am.",
-            topic: "reading comprehension"
-        },
-        {
-            question: "Jack ________ at the Sea Green Hotel this week. You can call him there.",
-            options: ["stays", "are stay", "is staying"],
-            correct: 2,
-            explanation: "We use present continuous 'is staying' for temporary situations happening now.",
-            topic: "present continuous"
-        },
-        {
-            question: "Excuse me. _________ work here?",
-            options: ["Are you", "Do you", "Does you"],
-            correct: 1,
-            explanation: "We use 'Do you' for questions with action verbs in present simple.",
-            topic: "question formation"
-        },
-        {
-            question: "The Natural History Museum - I've learned a huge amount about animals and plants ................time I've visited.",
-            options: ["every", "little", "not so many"],
-            correct: 0,
-            explanation: "'Every time' means each time I visited.",
-            topic: "frequency expressions"
-        }
+        { q: "My sister ___ a doctor.", options: ["is", "am", "are", "be"], correct: 0, topic: "verbo to be", why: "Terza persona singolare di 'to be': she/he/it is." },
+        { q: "___ you like coffee?", options: ["Do", "Does", "Are", "Is"], correct: 0, topic: "domande present simple", why: "Con 'you' la domanda al present simple usa 'Do'." },
+        { q: "There ___ two meeting rooms on this floor.", options: ["are", "is", "be", "am"], correct: 0, topic: "there is / there are", why: "Plurale (two rooms) → there are." },
+        { q: "I go to work ___ bus.", options: ["by", "with", "on", "in"], correct: 0, topic: "preposizioni", why: "Mezzi di trasporto: by bus, by car, by train." },
+        { q: "She ___ TV in the evening.", options: ["watches", "watch", "watching", "is watch"], correct: 0, topic: "present simple", why: "Abitudine, terza persona singolare: aggiunge -es." },
+        { q: "What time is it? — It's ___.", options: ["half past three", "three and half", "half three past", "past half three"], correct: 0, topic: "l'ora", why: "Le 3:30 si dicono 'half past three'." },
+        { q: "This is Anna. ___ office is on the second floor.", options: ["Her", "She", "His", "Hers"], correct: 0, topic: "aggettivi possessivi", why: "Anna è femminile; davanti a un nome serve l'aggettivo possessivo 'her'." },
+        { q: "We ___ at home yesterday.", options: ["were", "was", "are", "did"], correct: 0, topic: "past simple di to be", why: "Passato di 'to be' con 'we': were." }
     ],
     A2: [
-        {
-            question: "I hope ................ are well. I'm having a great holiday here in Thailand.",
-            options: ["He", "She", "You"],
-            correct: 2,
-            explanation: "'You' is correct when writing to someone directly.",
-            topic: "personal pronouns"
-        },
-        {
-            question: "William Perkin was born in London in 1838. But it was the ............... of chemistry that really interested him.",
-            options: ["Class", "Subject", "Course"],
-            correct: 1,
-            explanation: "'Subject' refers to an area of study like chemistry.",
-            topic: "vocabulary - education"
-        },
-        {
-            question: "There's a popular idea that artists are not supposed to be into sport, but mountain biking gets me out of my studio, and into the ....................",
-            options: ["day", "countryside", "street"],
-            correct: 1,
-            explanation: "Mountain biking typically takes place in the countryside.",
-            topic: "vocabulary - places"
-        },
-        {
-            question: "WIN A CAR (competition) Entries will only be accepted from people who are at least eighteen.",
-            options: [
-                "The competition is open to people over a certain age.",
-                "There is a maximum age limit for this competition.",
-                "Only eighteen-year-olds are allowed to enter this competition."
-            ],
-            correct: 0,
-            explanation: "'At least eighteen' means 18 or older, so it's open to people over a certain age.",
-            topic: "reading comprehension"
-        }
+        { q: "I ___ the report last night.", options: ["finished", "finish", "have finished", "am finishing"], correct: 0, topic: "past simple", why: "'Last night' è un tempo passato concluso → past simple." },
+        { q: "Marco is ___ than his brother.", options: ["taller", "tall", "tallest", "more tall"], correct: 0, topic: "comparativi", why: "Aggettivo corto: comparativo con -er (taller than)." },
+        { q: "We ___ dinner when the phone rang.", options: ["were having", "had having", "have", "are having"], correct: 0, topic: "past continuous", why: "Azione in corso nel passato interrotta da un'altra → past continuous." },
+        { q: "You ___ wear a suit: the meeting is informal.", options: ["don't have to", "mustn't", "can't", "shouldn't to"], correct: 0, topic: "modali (obbligo)", why: "'Don't have to' = non è necessario. 'Mustn't' significherebbe che è vietato." },
+        { q: "How ___ money do we need for the trip?", options: ["much", "many", "more", "lot"], correct: 0, topic: "quantificatori", why: "'Money' è non numerabile → how much." },
+        { q: "I'm going ___ my manager tomorrow at 10.", options: ["to meet", "meet", "meeting", "met"], correct: 0, topic: "be going to", why: "Intenzione futura: be going to + verbo base." },
+        { q: "Laura isn't here. She's ___ to the bank.", options: ["gone", "been", "went", "go"], correct: 0, topic: "present perfect (been/gone)", why: "'Gone' = è andata e non è ancora tornata; 'been' = ci è stata ed è tornata." },
+        { q: "Could you ___ me the file, please?", options: ["send", "sending", "to send", "sent"], correct: 0, topic: "richieste con could", why: "Dopo i modali (could) si usa il verbo base senza 'to'." }
     ],
     B1: [
-        {
-            question: "After years studying North America's black bears, wildlife biologist Luke Robertson felt no closer to understanding the creatures. He realised that he had to ............ their trust.",
-            options: ["catch", "win", "achieve", "receive"],
-            correct: 1,
-            explanation: "We 'win' someone's trust means to gain their confidence.",
-            topic: "vocabulary - collocations"
-        },
-        {
-            question: "Don't put your cup on the ...... of the table – someone will knock it off.",
-            options: ["outside", "edge", "boundary", "border"],
-            correct: 1,
-            explanation: "The 'edge' of a table is the outer limit or border.",
-            topic: "vocabulary - parts of objects"
-        },
-        {
-            question: "Once the plane is in the air, you can ...... your seat belts if you wish.",
-            options: ["undress", "unfasten", "unlock"],
-            correct: 1,
-            explanation: "We 'unfasten' seat belts - to release or undo them.",
-            topic: "vocabulary - actions"
-        },
-        {
-            question: "When I realised I had dropped my gloves, I decided to ...... my steps.",
-            options: ["retrace", "regress", "resume", "return"],
-            correct: 0,
-            explanation: "To 'retrace your steps' means to go back the same way you came.",
-            topic: "phrasal verbs and expressions"
-        }
+        { q: "If the client ___ the offer, we will start next week.", options: ["accepts", "will accept", "accepted", "would accept"], correct: 0, topic: "primo condizionale", why: "Primo condizionale: if + present simple, will + verbo." },
+        { q: "I've worked here ___ 2019.", options: ["since", "for", "from", "during"], correct: 0, topic: "for / since", why: "'Since' + punto di partenza nel tempo; 'for' + durata." },
+        { q: "The new office, ___ opened last month, is in Parma.", options: ["which", "that", "what", "who"], correct: 0, topic: "relative non restrittive", why: "Tra virgole (relativa non restrittiva) per le cose si usa 'which', non 'that'." },
+        { q: "She asked me where ___.", options: ["I worked", "did I work", "do I work", "I was work"], correct: 0, topic: "discorso indiretto", why: "Nel discorso indiretto la domanda diventa affermativa e il tempo arretra: where I worked." },
+        { q: "The meeting has been ___ until Friday.", options: ["put off", "put out", "put up", "put on"], correct: 0, topic: "phrasal verbs", why: "'Put off' = rimandare, posticipare." },
+        { q: "I'm not used to ___ so early.", options: ["getting up", "get up", "got up", "have got up"], correct: 0, topic: "be used to + -ing", why: "'Be used to' (essere abituato a) è seguito dalla forma in -ing." },
+        { q: "This is the ___ interesting project I've ever worked on.", options: ["most", "more", "much", "very"], correct: 0, topic: "superlativi", why: "Aggettivo lungo: superlativo con 'the most'." },
+        { q: "You look tired. You ___ take a break.", options: ["should", "would", "must to", "ought"], correct: 0, topic: "modali (consiglio)", why: "Consiglio → should + verbo base. 'Ought' richiede 'to'." }
     ],
     B2: [
-        {
-            question: "Anne's house is somewhere in the ...... of the railway station.",
-            options: ["district", "vicinity", "near to"],
-            correct: 1,
-            explanation: "'In the vicinity of' means near or close to a place.",
-            topic: "vocabulary - location"
-        },
-        {
-            question: "Although there is a lack of clear evidence, people have come up with various theories about the origins of language. One recent theory is that human beings have evolved in (2) ............... a way that we are programmed for language from the moment of birth.",
-            options: ["this", "such", "that"],
-            correct: 1,
-            explanation: "'In such a way' is the correct phrase to describe manner or method.",
-            topic: "advanced grammar structures"
-        },
-        {
-            question: "What are the abilities that a professional sports person needs? To guarantee that opponents can be (3) …….. , speed, stamina and agility are essential.",
-            options: ["given", "challenged", "overcome"],
-            correct: 2,
-            explanation: "Athletes need abilities to 'overcome' their opponents - to defeat them.",
-            topic: "vocabulary - competition"
-        },
-        {
-            question: "Reading: We live on the island of Hale. Most of the time you wouldn't know we're on an island because the river mouth between us and the mainland is just a vast stretch of tall grasses and brown mud. But when there's a high tide and the water rises... What is Caitlin's main point?",
-            options: [
-                "It can be dangerous to try to cross from the mainland.",
-                "It is much smaller than it looks from the mainland.", 
-                "It is only completely cut off at certain times.",
-                "It can be a difficult place for people to live in."
-            ],
-            correct: 2,
-            explanation: "The island is only cut off when there's high tide - at certain times.",
-            topic: "reading comprehension"
-        }
+        { q: "If I had known about the delay, I ___ earlier.", options: ["would have left", "would leave", "had left", "will have left"], correct: 0, topic: "terzo condizionale", why: "Ipotesi sul passato: if + past perfect, would have + participio." },
+        { q: "The documents ___ by the end of the day.", options: ["must be signed", "must sign", "must have sign", "must signing"], correct: 0, topic: "passivo con modali", why: "Passivo con modale: must be + participio passato." },
+        { q: "I'd rather you ___ the client yourself.", options: ["called", "call", "to call", "would call"], correct: 0, topic: "would rather + soggetto", why: "'I'd rather + altro soggetto' regge il past simple (called)." },
+        { q: "By the time we arrived, the presentation ___.", options: ["had already started", "already started", "has already started", "was already start"], correct: 0, topic: "past perfect", why: "Azione avvenuta prima di un'altra nel passato → past perfect." },
+        { q: "She denied ___ the email.", options: ["sending", "to send", "send", "that sending"], correct: 0, topic: "verbo + -ing", why: "'Deny' è seguito dalla forma in -ing." },
+        { q: "We need to ___ the costs before we sign the contract.", options: ["look into", "carry out", "set off", "bring about"], correct: 0, topic: "phrasal verbs", why: "'Look into' = esaminare, analizzare a fondo." },
+        { q: "It's high time we ___ a decision.", options: ["made", "make", "will make", "are making"], correct: 0, topic: "it's time + past", why: "'It's (high) time + soggetto' regge il past simple con valore presente." },
+        { q: "The project was a success, ___ the tight budget.", options: ["despite", "although", "even though", "in spite"], correct: 0, topic: "connettivi concessivi", why: "'Despite' + nome. 'Although/even though' vogliono una frase; 'in spite' vuole 'of'." }
     ],
     C1: [
-        {
-            question: "Reading comprehension: 'It's my first time driving to Chelsea's training ground and I turn off slightly too early at the London University playing fields. Had he accepted football's rejections in his early teenage years, it is exactly the sort of ground Duncan Williams would have found himself running around on at weekends.' Which statement best describes the text?",
-            options: [
-                "It says that Duncan sometimes seems much more mature than he really is",
-                "It states how surprised the writer was at Duncan's early difficulties", 
-                "It says that Duncan is on course to reach a high point in his profession"
-            ],
-            correct: 2,
-            explanation: "The text implies Duncan overcame early rejections and is now at a professional training ground, suggesting he's reaching high points in his career.",
-            topic: "advanced reading comprehension"
-        },
-        {
-            question: "Reading: 'On my living-room wall I have a painting of a wildcat by John Holmes of which I am extremely fond. It depicts a snarling, spitting animal, teeth bared and back arched: a taut coiled spring ready to unleash some unknown fury.' Which could be a continuation?",
-            options: [
-                "It is a typical image most folk have of the beast, but it is very much a false one, for the wildcat is little more than a bigger version of the domestic cat.",
-                "As the animals emerge, their curiosity is aroused by every movement and rustle in the vegetation.",
-                "The results, which are expected shortly, will be fascinating."
-            ],
-            correct: 0,
-            explanation: "This continuation contrasts the fierce image in the painting with the reality of wildcats being similar to domestic cats.",
-            topic: "text coherence and development"
-        },
-        {
-            question: "The company's profits have been declining _____ for the past three years.",
-            options: ["steadily", "steady", "steadiness", "steadied"],
-            correct: 0,
-            explanation: "'Steadily' is the adverb form needed to modify the verb 'declining'.",
-            topic: "adverb usage"
-        },
-        {
-            question: "_____ to the weather forecast, it should be sunny tomorrow.",
-            options: ["According", "Regarding", "Concerning", "Relating"],
-            correct: 0,
-            explanation: "'According to' is used to cite a source of information.",
-            topic: "formal linking expressions"
-        }
+        { q: "Not only ___ late, but he also forgot the slides.", options: ["did he arrive", "he arrived", "he did arrive", "arrived he"], correct: 0, topic: "inversione", why: "Dopo 'Not only' a inizio frase c'è l'inversione con l'ausiliare: did he arrive." },
+        { q: "___ the circumstances, we have decided to postpone the launch.", options: ["Given", "Giving", "Despite", "Owing"], correct: 0, topic: "connettivi formali", why: "'Given' = considerato. 'Owing' richiederebbe 'to'; 'despite' ha il senso opposto." },
+        { q: "The proposal was rejected, ___ came as no surprise.", options: ["which", "that", "what", "it"], correct: 0, topic: "relative riferite alla frase", why: "'Which' si riferisce a tutta la frase precedente (il fatto che sia stata respinta)." },
+        { q: "He is said ___ the company in the 1990s.", options: ["to have founded", "to found", "having founded", "that he founded"], correct: 0, topic: "passivo impersonale", why: "Passivo impersonale riferito al passato: is said + to have + participio." },
+        { q: "We should have the figures ___ by an external auditor.", options: ["checked", "check", "checking", "to check"], correct: 0, topic: "forma causativa", why: "Causativo: have + oggetto + participio passato (far controllare)." },
+        { q: "The new policy will ___ effect from January.", options: ["take", "make", "come", "bring"], correct: 0, topic: "collocazioni", why: "Collocazione fissa: take effect = entrare in vigore." },
+        { q: "The team has been working ___ to meet the deadline.", options: ["round the clock", "out of the blue", "on the dot", "off the cuff"], correct: 0, topic: "espressioni idiomatiche", why: "'Round the clock' = giorno e notte, senza sosta." },
+        { q: "I'd sooner ___ than accept those conditions.", options: ["resign", "resigning", "to resign", "resigned"], correct: 0, topic: "would sooner", why: "'I'd sooner' (preferirei) è seguito dal verbo base." }
     ],
     C2: [
-        {
-            question: "The evidence was _____ circumstantial to warrant a conviction.",
-            options: ["too", "so", "such", "very"],
-            correct: 0,
-            explanation: "'Too' + adjective + to + infinitive expresses excessive degree.",
-            topic: "intensifiers with infinitive"
-        },
-        {
-            question: "Little _____ that this decision would change everything.",
-            options: ["did I know", "I knew", "I did know", "knew I"],
-            correct: 0,
-            explanation: "After 'little' at the beginning, we use inversion: auxiliary + subject + main verb.",
-            topic: "negative inversion"
-        },
-        {
-            question: "The negotiations have reached an _____, with neither side willing to compromise.",
-            options: ["impasse", "agreement", "understanding", "consensus"],
-            correct: 0,
-            explanation: "'Impasse' means a deadlock where no progress can be made.",
-            topic: "advanced vocabulary"
-        },
-        {
-            question: "_____ the complexity of the issue, a simple solution seems unlikely.",
-            options: ["Given", "Giving", "Give", "To give"],
-            correct: 0,
-            explanation: "'Given' here means 'considering' or 'taking into account'.",
-            topic: "participle clauses"
-        }
+        { q: "Were the board ___ the merger, the shares would fall sharply.", options: ["to reject", "rejecting", "rejected", "reject"], correct: 0, topic: "condizionale con inversione", why: "Forma formale: Were + soggetto + to + verbo = If the board rejected..." },
+        { q: "His answer was so ___ that nobody could tell what he actually meant.", options: ["equivocal", "equitable", "equivalent", "eventual"], correct: 0, topic: "lessico avanzato", why: "'Equivocal' = ambiguo, volutamente poco chiaro." },
+        { q: "Rather than answer directly, he kept ___ around the bush.", options: ["beating", "hitting", "shaking", "walking"], correct: 0, topic: "espressioni idiomatiche", why: "'Beat around the bush' = girare intorno alla questione." },
+        { q: "No sooner ___ the contract than the supplier raised its prices.", options: ["had we signed", "we had signed", "did we sign", "have we signed"], correct: 0, topic: "inversione", why: "'No sooner' vuole l'inversione con il past perfect: had we signed... than." },
+        { q: "The results, ___ preliminary, are encouraging.", options: ["albeit", "despite", "notwithstanding", "whereas"], correct: 0, topic: "connettivi formali", why: "'Albeit' = sebbene, seguito direttamente da aggettivo." },
+        { q: "It is imperative that every employee ___ the new guidelines.", options: ["follow", "follows", "will follow", "followed"], correct: 0, topic: "congiuntivo", why: "Dopo 'it is imperative that' l'inglese formale usa il congiuntivo: verbo base (follow)." },
+        { q: "The negotiations reached a ___ and were suspended.", options: ["stalemate", "checkmate", "deadline", "stepping stone"], correct: 0, topic: "lessico avanzato", why: "'Stalemate' = situazione di stallo in cui nessuna parte può avanzare." },
+        { q: "His explanation didn't ___ water with the auditors.", options: ["hold", "keep", "carry", "bear"], correct: 0, topic: "espressioni idiomatiche", why: "'Hold water' = reggere, essere convincente." }
     ]
 };
 
-// CEFR Level Descriptions
-const levelDescriptions = {
-    A1: {
-        name: "Principiante",
-        description: "Riesci a comprendere e utilizzare espressioni familiari di uso quotidiano e frasi molto semplici. Sai presentare te stesso e gli altri e puoi fare e rispondere a domande su dettagli personali.",
-        nextSteps: [
-            "Impara il vocabolario di base per situazioni quotidiane",
-            "Esercitati regolarmente con il presente semplice",
-            "Concentrati sulla pronuncia delle parole comuni",
-            "Costruisci fiducia nelle conversazioni di base"
-        ]
-    },
-    A2: {
-        name: "Elementare",
-        description: "Riesci a comprendere frasi ed espressioni di uso frequente relative ad ambiti di immediata rilevanza. Sai comunicare in attività semplici e di routine.",
-        nextSteps: [
-            "Studia le forme e l'uso del passato",
-            "Impara gli aggettivi comparativi e superlativi",
-            "Esercitati a descrivere eventi passati",
-            "Espandi il vocabolario per hobby e interessi"
-        ]
-    },
-    B1: {
-        name: "Intermedio",
-        description: "Riesci a comprendere i punti essenziali di messaggi chiari su argomenti familiari. Sai gestire la maggior parte delle situazioni che si possono presentare viaggiando in zone dove si parla la lingua.",
-        nextSteps: [
-            "Padroneggia le frasi condizionali",
-            "Studia le costruzioni passive",
-            "Esercitati ad esprimere opinioni e preferenze",
-            "Impara i phrasal verbs e gli idiomi"
-        ]
-    },
-    B2: {
-        name: "Intermedio Superiore",
-        description: "Riesci a comprendere le idee principali di testi complessi su argomenti sia concreti che astratti. Sai interagire con un grado di fluenza e spontaneità.",
-        nextSteps: [
-            "Perfeziona l'uso dei tempi verbali avanzati",
-            "Studia i registri formali e informali",
-            "Esercitati con strutture frasali complesse",
-            "Sviluppa il vocabolario accademico e professionale"
-        ]
-    },
-    C1: {
-        name: "Avanzato",
-        description: "Riesci a comprendere un'ampia gamma di testi impegnativi e più lunghi. Sai esprimerti in modo fluente e spontaneo senza dover cercare troppo le espressioni.",
-        nextSteps: [
-            "Affina l'uso sfumato del linguaggio",
-            "Padroneggia le strutture grammaticali avanzate",
-            "Sviluppa un vocabolario sofisticato",
-            "Esercitati nella scrittura e nel parlato formale"
-        ]
-    },
-    C2: {
-        name: "Competente",
-        description: "Riesci a comprendere con facilità praticamente tutto ciò che senti o leggi. Sai riassumere informazioni da diverse fonti parlate e scritte, ricostruendo argomentazioni in modo coerente.",
-        nextSteps: [
-            "Mantieni la lingua attraverso l'uso regolare",
-            "Esplora aree di vocabolario specializzato",
-            "Esercitati nella scrittura creativa e accademica",
-            "Interagisci con contenuti complessi di livello madrelingua"
-        ]
-    }
-};
-
-// Improvement suggestions based on common error patterns
-const improvementSuggestions = {
-    "verb 'to be'": "Review the forms of 'to be' (am, is, are) and practice with different subjects",
-    "present simple third person": "Remember to add 's' or 'es' to verbs with he/she/it in present simple",
-    "past simple": "Study irregular verb forms and practice past simple tense formation",
-    "comparative adjectives": "Learn the rules for forming comparatives: -er for short adjectives, more + adjective for long ones",
-    "past tense of 'to be'": "Practice using 'was' with singular subjects and 'were' with plural subjects",
-    "present perfect": "Study the structure 'have/has + past participle' and when to use present perfect",
-    "second conditional": "Practice the pattern: If + past simple, would + base verb",
-    "passive voice": "Learn when and how to use passive constructions: be + past participle",
-    "past perfect": "Study the form 'had + past participle' for actions before other past actions",
-    "wish + could": "Practice expressing wishes about abilities: 'I wish I could...'",
-    "contrast linking words": "Study the difference between 'despite' + noun and 'although' + clause",
-    "future perfect": "Learn 'will have + past participle' for completed future actions",
-    "subjunctive after insist": "After verbs like 'insist', 'suggest', 'recommend', use the base form of the verb",
-    "would rather + past perfect": "Use 'would rather + past perfect' to express regret about past actions",
-    "advanced collocations": "Study common word partnerships and fixed expressions",
-    "formal linking expressions": "Learn formal connectors for academic and professional writing",
-    "adverb usage": "Practice choosing between adjective and adverb forms",
-    "inverted conditionals": "Study formal conditional structures with inversion",
-    "intensifiers with infinitive": "Learn patterns like 'too + adjective + to + infinitive'",
-    "negative inversion": "Practice inversion after negative words like 'little', 'hardly', 'never'",
-    "advanced vocabulary": "Build vocabulary through reading and exposure to formal texts",
-    "participle clauses": "Study how to use participles to connect ideas concisely"
+const LEVEL_INFO = {
+    "Pre-A1": { name: "Principiante", text: "Conosci poche parole ed espressioni: il punto di partenza ideale è un percorso dalle basi." },
+    A1: { name: "Base", text: "Capisci e usi espressioni quotidiane molto semplici e frasi di base." },
+    A2: { name: "Elementare", text: "Comunichi in situazioni semplici e abituali e descrivi in modo semplice il tuo lavoro." },
+    B1: { name: "Intermedio", text: "Te la cavi nella maggior parte delle situazioni di lavoro e di viaggio e scrivi testi semplici e coerenti." },
+    B2: { name: "Intermedio superiore", text: "Interagisci con scioltezza con parlanti nativi e capisci testi complessi su argomenti concreti e astratti." },
+    C1: { name: "Avanzato", text: "Usi la lingua in modo flessibile ed efficace in ambito sociale, professionale e accademico." },
+    C2: { name: "Padronanza", text: "Capisci praticamente tutto e ti esprimi con precisione, cogliendo anche le sfumature." }
 };

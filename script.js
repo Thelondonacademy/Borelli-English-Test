@@ -1,552 +1,317 @@
-// CEFR English Test Application
-// Adaptive test logic with EmailJS integration
+// Test di livello Borelli — The London Academy
+// Flusso: dati all'inizio → blocchi da 5 domande per livello (A1→C2) → stop al primo blocco non superato.
+// Il report parte in automatico a fine test verso The London Academy (EmailJS, senza SDK).
+// Se il candidato chiude la pagina a metà, parte un report "INCOMPLETO".
 
-class CEFRTest {
-    constructor() {
-        this.currentScreen = 'welcome';
-        this.currentLevel = 'A2'; // Starting level
-        this.currentQuestionIndex = 0;
-        this.totalQuestions = 20;
-        this.questionsAsked = 0;
-        this.correctAnswers = 0;
-        this.wrongAnswers = [];
-        this.usedQuestions = new Set();
-        this.levelProgression = [];
-        this.selectedAnswer = null;
-        this.testStartTime = null;
-        
-        // CEFR levels in order
-        this.levels = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
-        this.levelIndex = 1; // Starting at A2 (index 1)
-        
-        this.initializeEmailJS();
-        this.bindEvents();
-        this.updateProgress();
+const CONFIG = {
+    serviceId: 'service_j3awk3k',
+    templateId: 'template_c3fbcji',      // sostituire con il template dedicato "Test Borelli" quando è pronto
+    publicKey: 'gvuXhLBLf6F2vkCxF',
+    notifyEmail: 'gastongabrielliotta@gmail.com',
+    source: 'Test Borelli',
+    perLevel: 5,
+    passMark: { A1: 3, A2: 3, B1: 3, B2: 4, C1: 4, C2: 4 } // risposte giuste su 5 per superare il blocco
+};
+
+const LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+const EMAILJS_URL = 'https://api.emailjs.com/api/v1.0/email/send';
+
+const state = {
+    candidate: null,
+    startedAt: null,
+    finished: false,
+    partialSent: false,
+    levelIdx: 0,
+    block: [],          // domande del blocco corrente
+    blockPos: 0,
+    answers: [],        // tutte le risposte date
+    blockResults: [],   // {level, correct, total, passed}
+    selected: null,
+    current: null
+};
+
+const $ = (id) => document.getElementById(id);
+
+function shuffle(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
     }
-
-    initializeEmailJS() {
-        // EmailJS configuration
-        this.emailJSServiceId = 'service_j3awk3k';
-        this.emailJSTemplateId = 'template_c3fbcji';
-        this.emailJSPublicKey = 'gvuXhLBLf6F2vkCxF';
-        
-        // Initialize EmailJS with your public key
-        emailjs.init(this.emailJSPublicKey);
-        
-        console.log('EmailJS configured and ready!');
-    }
-
-    bindEvents() {
-        // Welcome screen
-        document.getElementById('start-test-btn').addEventListener('click', () => {
-            this.startTest();
-        });
-
-        // Test screen
-        document.getElementById('next-btn').addEventListener('click', () => {
-            this.nextQuestion();
-        });
-
-        // Results screen
-        document.getElementById('results-form').addEventListener('submit', (e) => {
-            this.handleFormSubmission(e);
-        });
-
-        document.getElementById('retake-test-btn').addEventListener('click', () => {
-            this.restartTest();
-        });
-
-        // Success screen
-        document.getElementById('new-test-btn').addEventListener('click', () => {
-            this.restartTest();
-        });
-    }
-
-    startTest() {
-        this.testStartTime = new Date();
-        this.showScreen('test');
-        this.loadNextQuestion();
-    }
-
-    loadNextQuestion() {
-        if (this.questionsAsked >= this.totalQuestions) {
-            this.finishTest();
-            return;
-        }
-
-        // Try to find available questions at current level
-        let availableQuestions = questionsDatabase[this.currentLevel].filter(
-            (_, index) => !this.usedQuestions.has(`${this.currentLevel}-${index}`)
-        );
-
-        let selectedLevel = this.currentLevel;
-
-        // If no questions available at current level, try nearby levels
-        if (availableQuestions.length === 0) {
-            // Try to find questions in nearby levels (±1, ±2, etc.)
-            for (let offset = 1; offset < this.levels.length; offset++) {
-                // Try lower level
-                if (this.levelIndex - offset >= 0) {
-                    const lowerLevel = this.levels[this.levelIndex - offset];
-                    const lowerQuestions = questionsDatabase[lowerLevel].filter(
-                        (_, index) => !this.usedQuestions.has(`${lowerLevel}-${index}`)
-                    );
-                    if (lowerQuestions.length > 0) {
-                        availableQuestions = lowerQuestions;
-                        selectedLevel = lowerLevel;
-                        break;
-                    }
-                }
-                
-                // Try higher level
-                if (this.levelIndex + offset < this.levels.length) {
-                    const higherLevel = this.levels[this.levelIndex + offset];
-                    const higherQuestions = questionsDatabase[higherLevel].filter(
-                        (_, index) => !this.usedQuestions.has(`${higherLevel}-${index}`)
-                    );
-                    if (higherQuestions.length > 0) {
-                        availableQuestions = higherQuestions;
-                        selectedLevel = higherLevel;
-                        break;
-                    }
-                }
-            }
-        }
-
-        // If still no questions available anywhere, finish the test
-        if (availableQuestions.length === 0) {
-            this.finishTest();
-            return;
-        }
-
-        const randomIndex = Math.floor(Math.random() * availableQuestions.length);
-        const question = availableQuestions[randomIndex];
-        
-        // Find the original index to mark as used
-        const originalIndex = questionsDatabase[selectedLevel].indexOf(question);
-        this.usedQuestions.add(`${selectedLevel}-${originalIndex}`);
-
-        this.currentQuestion = question;
-        this.currentQuestionLevel = selectedLevel; // Track which level this question is from
-        this.displayQuestion(question);
-        this.updateProgress();
-        this.selectedAnswer = null;
-        document.getElementById('next-btn').disabled = true;
-    }
-
-    displayQuestion(question) {
-        document.getElementById('question-text').textContent = question.question;
-        // Show the level of the actual question being asked
-        document.getElementById('current-level').textContent = this.currentQuestionLevel || this.currentLevel;
-        
-        const optionsContainer = document.getElementById('options-container');
-        optionsContainer.innerHTML = '';
-
-        question.options.forEach((option, index) => {
-            const optionElement = document.createElement('div');
-            optionElement.className = 'option';
-            optionElement.textContent = option;
-            // Riabilita le opzioni per la nuova domanda
-            optionElement.style.pointerEvents = 'auto';
-            optionElement.style.opacity = '1';
-            optionElement.addEventListener('click', () => this.selectOption(index, optionElement));
-            optionsContainer.appendChild(optionElement);
-        });
-    }
-
-    selectOption(index, element) {
-        // Se una risposta è già stata selezionata, non permettere cambio
-        if (this.selectedAnswer !== null) {
-            return;
-        }
-
-        // Disabilita tutte le opzioni dopo la selezione
-        document.querySelectorAll('.option').forEach(opt => {
-            opt.style.pointerEvents = 'none';
-            opt.style.opacity = '0.7';
-        });
-
-        element.classList.add('selected');
-        element.style.opacity = '1';
-        this.selectedAnswer = index;
-        document.getElementById('next-btn').disabled = false;
-    }
-
-    nextQuestion() {
-        if (this.selectedAnswer === null) return;
-
-        const isCorrect = this.selectedAnswer === this.currentQuestion.correct;
-        
-        if (isCorrect) {
-            this.correctAnswers++;
-        } else {
-            this.wrongAnswers.push({
-                question: this.currentQuestion.question,
-                userAnswer: this.currentQuestion.options[this.selectedAnswer],
-                correctAnswer: this.currentQuestion.options[this.currentQuestion.correct],
-                explanation: this.currentQuestion.explanation,
-                topic: this.currentQuestion.topic,
-                level: this.currentQuestionLevel || this.currentLevel
-            });
-        }
-
-        this.questionsAsked++;
-        this.levelProgression.push({
-            level: this.currentQuestionLevel || this.currentLevel,
-            correct: isCorrect,
-            questionNumber: this.questionsAsked
-        });
-
-        // Show correct answer briefly
-        this.showAnswerFeedback(isCorrect);
-
-        // Adjust level based on performance
-        setTimeout(() => {
-            this.adjustLevel(isCorrect);
-            this.loadNextQuestion();
-        }, 1500);
-    }
-
-    showAnswerFeedback(isCorrect) {
-        const options = document.querySelectorAll('.option');
-        options[this.currentQuestion.correct].classList.add('correct');
-        
-        if (!isCorrect) {
-            options[this.selectedAnswer].classList.add('incorrect');
-        }
-
-        document.getElementById('next-btn').disabled = true;
-    }
-
-    adjustLevel(isCorrect) {
-        if (isCorrect && this.levelIndex < this.levels.length - 1) {
-            this.levelIndex++;
-        } else if (!isCorrect && this.levelIndex > 0) {
-            this.levelIndex--;
-        }
-        
-        this.currentLevel = this.levels[this.levelIndex];
-    }
-
-    finishTest() {
-        const finalLevel = this.calculateFinalLevel();
-        this.displayResults(finalLevel);
-        this.showScreen('results');
-    }
-
-    calculateFinalLevel() {
-        // Calculate final level based on performance across different levels
-        const levelCounts = {};
-        this.levels.forEach(level => levelCounts[level] = { correct: 0, total: 0 });
-
-        this.levelProgression.forEach(item => {
-            levelCounts[item.level].total++;
-            if (item.correct) {
-                levelCounts[item.level].correct++;
-            }
-        });
-
-        // Find the highest level where user meets the criteria
-        for (let i = this.levels.length - 1; i >= 0; i--) {
-            const level = this.levels[i];
-            const stats = levelCounts[level];
-            
-            // C2 richiede criteri molto più stringenti
-            if (level === 'C2') {
-                // Per C2: almeno 5 domande totali e 80% di accuratezza
-                if (stats.total >= 5 && stats.correct / stats.total >= 0.8) {
-                    return level;
-                }
-            } 
-            // C1 richiede criteri più stringenti
-            else if (level === 'C1') {
-                // Per C1: almeno 4 domande totali e 70% di accuratezza
-                if (stats.total >= 4 && stats.correct / stats.total >= 0.7) {
-                    return level;
-                }
-            }
-            // Altri livelli mantengono criteri standard
-            else {
-                if (stats.total >= 2 && stats.correct / stats.total >= 0.5) {
-                    return level;
-                }
-            }
-        }
-
-        // Fallback to A1 if no level meets criteria
-        return 'A1';
-    }
-
-    displayResults(finalLevel) {
-        const levelInfo = levelDescriptions[finalLevel];
-        
-        document.getElementById('final-level').textContent = finalLevel;
-        document.getElementById('level-description').textContent = levelInfo.description;
-
-        // Score summary
-        const accuracy = Math.round((this.correctAnswers / this.questionsAsked) * 100);
-        document.getElementById('score-summary').innerHTML = `
-            <p><strong>Domande Risposte:</strong> ${this.questionsAsked} / ${this.totalQuestions}</p>
-            <p><strong>Risposte Corrette:</strong> ${this.correctAnswers}</p>
-            <p><strong>Precisione:</strong> ${accuracy}%</p>
-            <p><strong>Livello Finale:</strong> ${finalLevel} - ${levelInfo.name}</p>
-        `;
-
-        // Improvement suggestions
-        this.displayImprovementSuggestions(finalLevel);
-    }
-
-    displayImprovementSuggestions(finalLevel) {
-        const container = document.getElementById('improvement-suggestions');
-        const levelInfo = levelDescriptions[finalLevel];
-        
-        let html = '<h4>Prossimi Passi per Migliorare:</h4><ul>';
-        levelInfo.nextSteps.forEach(step => {
-            html += `<li>${step}</li>`;
-        });
-        html += '</ul>';
-
-        if (this.wrongAnswers.length > 0) {
-            html += '<h4>Aree su cui Concentrarsi:</h4><ul>';
-            const topics = [...new Set(this.wrongAnswers.map(q => q.topic))];
-            topics.forEach(topic => {
-                if (improvementSuggestions[topic]) {
-                    html += `<li>${improvementSuggestions[topic]}</li>`;
-                }
-            });
-            html += '</ul>';
-        }
-
-        container.innerHTML = html;
-    }
-
-    async handleFormSubmission(e) {
-        e.preventDefault();
-        
-        const name = document.getElementById('user-name').value.trim();
-        const email = document.getElementById('user-email').value.trim();
-        
-        // Validazione dei campi
-        if (!name || !email) {
-            alert('Per favore compila tutti i campi.');
-            return;
-        }
-
-        // Validazione email base
-        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-        if (!emailRegex.test(email)) {
-            alert('Per favore inserisci un indirizzo email valido.');
-            return;
-        }
-
-        this.showLoading(true);
-
-        try {
-            console.log('Invio risultati via email...');
-            await this.sendResultsEmail(name, email);
-            console.log('✅ Email inviata con successo!');
-            this.showScreen('success');
-        } catch (error) {
-            console.error('❌ Errore nell\'invio email:', error);
-            let errorMessage = 'Spiacenti, si è verificato un errore nell\'invio dei risultati.';
-            
-            if (error.text) {
-                errorMessage += '\n\nDettagli: ' + error.text;
-            } else if (error.message) {
-                errorMessage += '\n\nDettagli: ' + error.message;
-            }
-            
-            alert(errorMessage + '\n\nPer favore riprova o contatta il supporto.');
-        } finally {
-            this.showLoading(false);
-        }
-    }
-
-    async sendResultsEmail(name, email) {
-        const finalLevel = this.calculateFinalLevel();
-        const levelInfo = levelDescriptions[finalLevel];
-        const accuracy = Math.round((this.correctAnswers / this.questionsAsked) * 100);
-        
-        // Prepare wrong answers details
-        let wrongAnswersText = '';
-        if (this.wrongAnswers.length > 0) {
-            wrongAnswersText = this.wrongAnswers.map((qa, index) => {
-                return `${index + 1}. ${qa.question}
-Tua risposta: ${qa.userAnswer}
-Risposta corretta: ${qa.correctAnswer}
-Spiegazione: ${qa.explanation}
-Argomento: ${qa.topic}
-Livello: ${qa.level}`;
-            }).join('\n\n');
-        } else {
-            wrongAnswersText = 'Complimenti! Hai risposto correttamente a tutte le domande!';
-        }
-
-        // Prepare improvement suggestions
-        const suggestions = levelInfo.nextSteps.join('\n• ');
-        
-        const templateParams = {
-            to_name: name,
-            to_email: email,
-            user_level: `${finalLevel} - ${levelInfo.name}`,
-            level_description: levelInfo.description,
-            total_questions: this.questionsAsked,
-            correct_answers: this.correctAnswers,
-            accuracy: accuracy,
-            wrong_answers: wrongAnswersText,
-            suggestions: `• ${suggestions}`,
-            test_date: new Date().toLocaleDateString('it-IT')
-        };
-
-        console.log('Parametri email:', templateParams);
-
-        // Send email using EmailJS
-        const response = await emailjs.send(
-            this.emailJSServiceId,
-            this.emailJSTemplateId,
-            templateParams
-        );
-
-        console.log('Risposta EmailJS:', response);
-
-        if (response.status !== 200) {
-            throw new Error('Email sending failed with status: ' + response.status);
-        }
-
-        return response;
-    }
-
-    showLoading(show) {
-        const overlay = document.getElementById('loading-overlay');
-        if (show) {
-            overlay.classList.add('active');
-        } else {
-            overlay.classList.remove('active');
-        }
-    }
-
-    showScreen(screenName) {
-        // Hide all screens
-        document.querySelectorAll('.screen').forEach(screen => {
-            screen.classList.remove('active');
-        });
-
-        // Show target screen
-        document.getElementById(`${screenName}-screen`).classList.add('active');
-        this.currentScreen = screenName;
-    }
-
-    updateProgress() {
-        const progress = (this.questionsAsked / this.totalQuestions) * 100;
-        document.getElementById('progress-fill').style.width = `${progress}%`;
-        document.getElementById('question-counter').textContent = 
-            `Domanda ${this.questionsAsked + 1} di ${this.totalQuestions}`;
-    }
-
-    restartTest() {
-        // Reset all test data
-        this.currentLevel = 'A2';
-        this.levelIndex = 1;
-        this.currentQuestionIndex = 0;
-        this.questionsAsked = 0;
-        this.correctAnswers = 0;
-        this.wrongAnswers = [];
-        this.usedQuestions.clear();
-        this.levelProgression = [];
-        this.selectedAnswer = null;
-        this.testStartTime = null;
-
-        // Reset form
-        document.getElementById('results-form').reset();
-
-        // Show welcome screen
-        this.showScreen('welcome');
-        this.updateProgress();
-    }
+    return a;
 }
 
-// Initialize the test when the page loads
-let testInstance;
-document.addEventListener('DOMContentLoaded', () => {
-    testInstance = new CEFRTest();
-});
+function esc(s) {
+    return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
 
-// Test function for EmailJS - sends a test email
-async function testEmailJS() {
-    const testData = {
-        to_name: 'Gaston',
-        to_email: 'gastongabrielliotta@gmail.com',
-        user_level: 'B2 - Intermedio Superiore',
-        level_description: 'Riesci a comprendere le idee principali di testi complessi su argomenti sia concreti che astratti.',
-        total_questions: 20,
-        correct_answers: 15,
-        accuracy: 75,
-        wrong_answers: 'Esempio errore 1: Question about past tense\nYour answer: was\nCorrect answer: were\n\nEsempio errore 2: Question about conditionals\nYour answer: would go\nCorrect answer: will go',
-        suggestions: '• Perfeziona l\'uso dei tempi verbali avanzati\n• Studia i registri formali e informali\n• Esercitati con strutture frasali complesse',
-        test_date: new Date().toLocaleDateString()
+function showScreen(name) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    $(name + '-screen').classList.add('active');
+    window.scrollTo(0, 0);
+}
+
+// ---------- Avvio ----------
+
+function handleStart(e) {
+    e.preventDefault();
+    const name = $('f-name').value.trim();
+    const email = $('f-email').value.trim();
+    const err = $('form-error');
+    err.textContent = '';
+
+    if ($('f-website').value) return; // bot
+    if (name.length < 3) { err.textContent = 'Inserisci nome e cognome.'; return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { err.textContent = 'Inserisci un indirizzo email valido.'; return; }
+    if (!$('f-privacy').checked) { err.textContent = "Per iniziare serve il consenso all'informativa privacy."; return; }
+
+    state.candidate = {
+        name,
+        email,
+        company: $('f-company').value.trim(),
+        phone: $('f-phone').value.trim()
     };
+    state.startedAt = new Date();
+    startBlock(0);
+    showScreen('test');
+}
 
-    try {
-        console.log('Invio email di test...');
-        const response = await emailjs.send(
-            'service_j3awk3k',
-            'template_4i5u9pk',
-            testData
-        );
-        console.log('✅ Email inviata con successo!', response);
-        alert('✅ Email di test inviata con successo a gastongabrielliotta@gmail.com! Controlla la tua casella di posta.');
-        return response;
-    } catch (error) {
-        console.error('❌ Errore nell\'invio email:', error);
-        alert('❌ Errore nell\'invio email: ' + error.text || error.message);
-        throw error;
+function startBlock(idx) {
+    state.levelIdx = idx;
+    const level = LEVELS[idx];
+    state.block = shuffle(QUESTION_BANK[level]).slice(0, CONFIG.perLevel).map(q => ({ ...q, level }));
+    state.blockPos = 0;
+    showQuestion();
+}
+
+// ---------- Domande ----------
+
+function showQuestion() {
+    const q = state.block[state.blockPos];
+    // mescolo le opzioni ma ricordo qual è la giusta
+    const opts = shuffle(q.options.map((text, i) => ({ text, isCorrect: i === q.correct })));
+    state.current = { ...q, shuffled: opts };
+    state.selected = null;
+
+    $('question-text').textContent = q.q;
+    $('current-level').textContent = q.level;
+    $('question-counter').textContent = `Domanda ${state.answers.length + 1}`;
+    const maxQ = LEVELS.length * CONFIG.perLevel;
+    $('progress-fill').style.width = `${Math.round((state.levelIdx * CONFIG.perLevel + state.blockPos) / maxQ * 100)}%`;
+
+    const box = $('options-container');
+    box.innerHTML = '';
+    opts.forEach((o, i) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'option';
+        b.setAttribute('role', 'radio');
+        b.setAttribute('aria-checked', 'false');
+        b.textContent = o.text;
+        b.addEventListener('click', () => selectOption(i));
+        box.appendChild(b);
+    });
+    $('next-btn').disabled = true;
+}
+
+function selectOption(i) {
+    state.selected = i;
+    document.querySelectorAll('.option').forEach((el, j) => {
+        el.classList.toggle('selected', j === i);
+        el.setAttribute('aria-checked', j === i ? 'true' : 'false');
+    });
+    $('next-btn').disabled = false;
+}
+
+function nextQuestion() {
+    if (state.selected === null) return;
+    const q = state.current;
+    const chosen = q.shuffled[state.selected];
+    state.answers.push({
+        level: q.level,
+        question: q.q,
+        chosen: chosen.text,
+        correctText: q.options[q.correct],
+        isCorrect: chosen.isCorrect,
+        topic: q.topic,
+        why: q.why
+    });
+    state.blockPos++;
+
+    if (state.blockPos < state.block.length) {
+        showQuestion();
+        return;
+    }
+
+    // fine blocco
+    const level = LEVELS[state.levelIdx];
+    const correct = state.answers.filter(a => a.level === level && a.isCorrect).length;
+    const passed = correct >= CONFIG.passMark[level];
+    state.blockResults.push({ level, correct, total: CONFIG.perLevel, passed });
+
+    if (passed && state.levelIdx < LEVELS.length - 1) {
+        startBlock(state.levelIdx + 1);
+    } else {
+        finishTest();
     }
 }
 
-// EmailJS Template Configuration Guide
-/*
-To set up EmailJS, you need to:
+// ---------- Risultato ----------
 
-1. Go to https://www.emailjs.com/ and create an account
-2. Create a new service (Gmail, Outlook, etc.)
-3. Create a new email template with these variables:
-   - {{to_name}} - Recipient's name
-   - {{to_email}} - Recipient's email
-   - {{user_level}} - Test result level
-   - {{level_description}} - Level description
-   - {{total_questions}} - Number of questions answered
-   - {{correct_answers}} - Number of correct answers
-   - {{accuracy}} - Accuracy percentage
-   - {{wrong_answers}} - Details of wrong answers
-   - {{suggestions}} - Improvement suggestions
-   - {{test_date}} - Date of test
+function finalLevel() {
+    const passed = state.blockResults.filter(b => b.passed);
+    return passed.length ? passed[passed.length - 1].level : 'Pre-A1';
+}
 
-Example Email Template:
-Subject: Your CEFR English Test Results
+function finishTest() {
+    state.finished = true;
+    const level = finalLevel();
+    const info = LEVEL_INFO[level];
+    $('final-level').textContent = level;
+    $('final-name').textContent = info.name;
+    $('final-text').textContent = info.text;
+    $('progress-fill').style.width = '100%';
+    showScreen('result');
+    sendReport(false);
+}
 
-Dear {{to_name}},
+function minutesSince(d) {
+    return Math.max(1, Math.round((Date.now() - d.getTime()) / 60000));
+}
 
-Thank you for taking our CEFR English Level Test!
+function buildParams(partial) {
+    const c = state.candidate;
+    const level = partial ? 'INCOMPLETO' : finalLevel();
+    const info = LEVEL_INFO[level];
+    const total = state.answers.length;
+    const right = state.answers.filter(a => a.isCorrect).length;
+    const accuracy = total ? Math.round(right / total * 100) : 0;
+    const date = new Date().toLocaleString('it-IT', { timeZone: 'Europe/Rome' });
+    const duration = minutesSince(state.startedAt);
+    const tag = `[${CONFIG.source}]`;
+    const subject = partial
+        ? `${tag} TEST INCOMPLETO — ${c.name}`
+        : `${tag} ${c.name} — livello ${level}`;
 
-## Your Results
-- **Level:** {{user_level}}
-- **Description:** {{level_description}}
-- **Questions Answered:** {{total_questions}}
-- **Correct Answers:** {{correct_answers}}
-- **Accuracy:** {{accuracy}}%
-- **Test Date:** {{test_date}}
+    const blocksTxt = state.blockResults.map(b => `${b.level}: ${b.correct}/${b.total} ${b.passed ? '✔ superato' : '✘ non superato'}`).join('\n')
+        || 'Nessun blocco completato';
+    const wrong = state.answers.filter(a => !a.isCorrect);
+    const wrongTxt = wrong.length
+        ? wrong.map((a, i) => `${i + 1}. [${a.level}] ${a.question}\n   Risposta data: ${a.chosen}\n   Corretta: ${a.correctText}\n   (${a.topic}) ${a.why}`).join('\n\n')
+        : 'Nessun errore.';
+    const candidateTxt = [
+        `Nome: ${c.name}`,
+        `Email: ${c.email}`,
+        `Azienda: ${c.company || '—'}`,
+        `Telefono: ${c.phone || '—'}`
+    ].join('\n');
 
-## Wrong Answers Review
-{{wrong_answers}}
+    const blocksHtml = state.blockResults.map(b =>
+        `<tr><td style="padding:4px 12px 4px 0"><b>${b.level}</b></td><td style="padding:4px 12px 4px 0">${b.correct}/${b.total}</td><td style="color:${b.passed ? '#15803d' : '#b91c1c'}">${b.passed ? 'superato' : 'non superato'}</td></tr>`
+    ).join('');
+    const wrongHtml = wrong.length
+        ? '<ol style="padding-left:18px">' + wrong.map(a =>
+            `<li style="margin-bottom:10px"><b>[${esc(a.level)}]</b> ${esc(a.question)}<br>Risposta data: <span style="color:#b91c1c">${esc(a.chosen)}</span> · Corretta: <span style="color:#15803d">${esc(a.correctText)}</span><br><small>${esc(a.topic)} — ${esc(a.why)}</small></li>`
+        ).join('') + '</ol>'
+        : '<p>Nessun errore.</p>';
 
-## Suggestions for Improvement
-{{suggestions}}
+    const reportHtml = `
+<div style="font-family:Arial,sans-serif;font-size:14px;color:#1e2328;max-width:640px">
+  <p style="background:#fff7ed;border-left:4px solid #f97316;padding:8px 12px;margin:0 0 16px"><b>Arriva dal ${esc(CONFIG.source)}</b> (link dato al partner Borelli)</p>
+  <h2 style="margin:0 0 4px">${partial ? 'Test NON completato' : `Livello ${esc(level)} — ${esc(info.name)}`}</h2>
+  <p style="margin:0 0 16px;color:#6b7280">${esc(date)} · durata ~${duration} min · ${total} risposte, ${right} giuste (${accuracy}%)</p>
+  <h3 style="margin:16px 0 6px">Candidato</h3>
+  <p style="margin:0">${esc(c.name)}<br><a href="mailto:${esc(c.email)}">${esc(c.email)}</a><br>Azienda: ${esc(c.company || '—')}<br>Telefono: ${esc(c.phone || '—')}</p>
+  <h3 style="margin:16px 0 6px">Risultati per livello</h3>
+  <table style="border-collapse:collapse">${blocksHtml || '<tr><td>Nessun blocco completato</td></tr>'}</table>
+  <h3 style="margin:16px 0 6px">Errori</h3>
+  ${wrongHtml}
+</div>`;
 
-Best regards,
-English Learning Team
+    return {
+        // campi per il template dedicato "Test Borelli"
+        subject,
+        source: CONFIG.source,
+        candidate_name: c.name,
+        candidate_email: c.email,
+        candidate_company: c.company || '—',
+        candidate_phone: c.phone || '—',
+        level,
+        level_name: info ? info.name : 'Test interrotto',
+        report_html: reportHtml,
+        reply_to: c.email,
 
-4. Replace the configuration variables in the initializeEmailJS() method:
-   - YOUR_SERVICE_ID with your service ID
-   - YOUR_TEMPLATE_ID with your template ID  
-   - YOUR_PUBLIC_KEY with your public key
-*/
+        // campi compatibili con il vecchio template (template_c3fbcji)
+        to_email: CONFIG.notifyEmail,
+        to_name: `${tag} ${c.name}`,
+        user_level: partial ? 'TEST INCOMPLETO' : `${level} - ${info.name}`,
+        level_description: `${tag} Candidato:\n${candidateTxt}`,
+        total_questions: total,
+        correct_answers: right,
+        accuracy,
+        wrong_answers: `RISULTATI PER LIVELLO\n${blocksTxt}\n\nERRORI\n${wrongTxt}`,
+        suggestions: `Fonte: ${CONFIG.source} · durata ~${duration} min`,
+        test_date: date
+    };
+}
+
+function payload(partial) {
+    return JSON.stringify({
+        service_id: CONFIG.serviceId,
+        template_id: CONFIG.templateId,
+        user_id: CONFIG.publicKey,
+        template_params: buildParams(partial)
+    });
+}
+
+async function sendReport(partial) {
+    const status = $('send-status');
+    const body = payload(partial);
+    for (let attempt = 1; attempt <= 3; attempt++) {
+        try {
+            const res = await fetch(EMAILJS_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body,
+                keepalive: body.length < 60000
+            });
+            if (res.ok) {
+                if (status) status.textContent = '';
+                return true;
+            }
+            console.error('EmailJS', res.status, await res.text());
+        } catch (e) {
+            console.error('EmailJS', e);
+        }
+        await new Promise(r => setTimeout(r, attempt * 1500));
+    }
+    if (status && !partial) {
+        status.textContent = "Non siamo riusciti a inviare il risultato. Fai uno screenshot di questa pagina e mandalo a The London Academy.";
+    }
+    return false;
+}
+
+// Abbandono a metà: un solo invio "INCOMPLETO", solo se ha risposto ad almeno una domanda
+function handleLeave() {
+    if (!state.candidate || state.finished || state.partialSent || state.answers.length === 0) return;
+    state.partialSent = true;
+    const body = payload(true);
+    try {
+        fetch(EMAILJS_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: true });
+    } catch (e) { /* niente da fare */ }
+}
+
+// Avviso prima di chiudere durante il test
+function warnBeforeLeave(e) {
+    if (state.candidate && !state.finished) {
+        e.preventDefault();
+        e.returnValue = '';
+    }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    $('start-form').addEventListener('submit', handleStart);
+    $('next-btn').addEventListener('click', nextQuestion);
+    window.addEventListener('beforeunload', warnBeforeLeave);
+    window.addEventListener('pagehide', handleLeave);
+});
