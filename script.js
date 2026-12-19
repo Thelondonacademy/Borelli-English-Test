@@ -10,7 +10,9 @@ const CONFIG = {
     notifyEmail: 'gastongabrielliotta@gmail.com',
     source: 'Test Borelli',
     perLevel: 5,
-    passMark: { A1: 3, A2: 3, B1: 3, B2: 4, C1: 4, C2: 4 } // risposte giuste su 5 per superare il blocco
+    passMark: { A1: 3, A2: 3, B1: 3, B2: 4, C1: 4, C2: 4 }, // risposte giuste su 5 per superare il blocco
+    // seconda possibilità: se il blocco è mancato per una sola risposta, altre 3 domande dello stesso livello
+    extendedMark: { A1: 5, A2: 5, B1: 5, B2: 6, C1: 6, C2: 6 } // risposte giuste su 8
 };
 
 const LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
@@ -24,6 +26,7 @@ const state = {
     levelIdx: 0,
     block: [],          // domande del blocco corrente
     blockPos: 0,
+    extended: false,    // seconda possibilità già data per questo livello
     answers: [],        // tutte le risposte date
     blockResults: [],   // {level, correct, total, passed}
     selected: null,
@@ -79,8 +82,11 @@ function handleStart(e) {
 function startBlock(idx) {
     state.levelIdx = idx;
     const level = LEVELS[idx];
-    state.block = shuffle(QUESTION_BANK[level]).slice(0, CONFIG.perLevel).map(q => ({ ...q, level }));
+    const all = shuffle(QUESTION_BANK[level]).map(q => ({ ...q, level }));
+    state.block = all.slice(0, CONFIG.perLevel);
+    state.reserve = all.slice(CONFIG.perLevel);
     state.blockPos = 0;
+    state.extended = false;
     showQuestion();
 }
 
@@ -97,7 +103,8 @@ function showQuestion() {
     $('current-level').textContent = q.level;
     $('question-counter').textContent = `Domanda ${state.answers.length + 1}`;
     const maxQ = LEVELS.length * CONFIG.perLevel;
-    $('progress-fill').style.width = `${Math.round((state.levelIdx * CONFIG.perLevel + state.blockPos) / maxQ * 100)}%`;
+    const done = state.levelIdx * CONFIG.perLevel + Math.min(state.blockPos, CONFIG.perLevel - 1);
+    $('progress-fill').style.width = `${Math.round(done / maxQ * 100)}%`;
 
     const box = $('options-container');
     box.innerHTML = '';
@@ -146,8 +153,16 @@ function nextQuestion() {
     // fine blocco
     const level = LEVELS[state.levelIdx];
     const correct = state.answers.filter(a => a.level === level && a.isCorrect).length;
-    const passed = correct >= CONFIG.passMark[level];
-    state.blockResults.push({ level, correct, total: CONFIG.perLevel, passed });
+
+    if (!state.extended && correct === CONFIG.passMark[level] - 1 && state.reserve.length) {
+        state.extended = true;
+        state.block = state.block.concat(state.reserve);
+        showQuestion();
+        return;
+    }
+
+    const passed = correct >= (state.extended ? CONFIG.extendedMark[level] : CONFIG.passMark[level]);
+    state.blockResults.push({ level, correct, total: state.block.length, passed });
 
     if (passed && state.levelIdx < LEVELS.length - 1) {
         startBlock(state.levelIdx + 1);

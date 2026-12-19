@@ -4,21 +4,24 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex, nofollow">
-    <title>Test di livello inglese · The London Academy per Borelli</title>
+    <title>Test di livello inglese · Borelli</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=2">
+    <link rel="stylesheet" href="styles.css?v=3">
 </head>
 <body>
     <main class="container">
 
         <!-- Benvenuto + dati -->
         <section id="welcome-screen" class="screen active">
+            <div class="brand-bar">
+                <img src="borelli-logo.png" alt="Borelli" class="brand-logo" width="640" height="156">
+            </div>
             <div class="card-head">
-                <p class="eyebrow">The London Academy · per Borelli</p>
                 <h1>Test di livello inglese</h1>
                 <p class="subtitle">Domande a scelta multipla, dal livello A1 al C2. Circa 10 minuti.</p>
+                <p class="powered">A cura di The London Academy</p>
             </div>
             <form id="start-form" class="card-body" novalidate>
                 <ul class="how">
@@ -78,6 +81,7 @@
         <!-- Risultato -->
         <section id="result-screen" class="screen">
             <div class="card-body center">
+                <img src="borelli-logo.png" alt="Borelli" class="brand-logo small" width="640" height="156">
                 <p class="eyebrow">Il tuo livello stimato</p>
                 <div id="final-level" class="final-level"></div>
                 <p id="final-name" class="final-name"></p>
@@ -89,7 +93,7 @@
 
     </main>
 
-    <script src="questions.js?v=2"></script>
-    <script src="script.js?v=2"></script>
+    <script src="questions.js?v=3"></script>
+    <script src="script.js?v=3"></script>
 </body>
 </html>
