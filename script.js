@@ -99,6 +99,9 @@ function showQuestion() {
     state.current = { ...q, shuffled: opts };
     state.selected = null;
 
+    const passage = $('passage');
+    passage.textContent = q.passage || '';
+    passage.hidden = !q.passage;
     $('question-text').textContent = q.q;
     $('current-level').textContent = q.level;
     $('question-counter').textContent = `Domanda ${state.answers.length + 1}`;
@@ -136,7 +139,7 @@ function nextQuestion() {
     const chosen = q.shuffled[state.selected];
     state.answers.push({
         level: q.level,
-        question: q.q,
+        question: q.passage ? `[Lettura] ${q.q}` : q.q,
         chosen: chosen.text,
         correctText: q.options[q.correct],
         isCorrect: chosen.isCorrect,
@@ -156,7 +159,7 @@ function nextQuestion() {
 
     if (!state.extended && correct === CONFIG.passMark[level] - 1 && state.reserve.length) {
         state.extended = true;
-        state.block = state.block.concat(state.reserve);
+        state.block = state.block.concat(state.reserve.slice(0, 3));
         showQuestion();
         return;
     }

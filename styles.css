@@ -127,6 +127,18 @@ body {
 .level-pill { background: var(--bg); padding: 3px 10px; border-radius: 99px; }
 .level-pill strong { color: var(--navy); }
 
+.passage {
+    margin: 8px 0 18px;
+    padding: 14px 16px;
+    background: var(--bg);
+    border-left: 4px solid var(--navy);
+    border-radius: 8px;
+    font-size: .98rem;
+    line-height: 1.6;
+    color: #2b3040;
+}
+.passage[hidden] { display: none; }
+
 .question-text { font-size: 1.25rem; font-weight: 600; line-height: 1.45; margin: 8px 0 22px; }
 
 .options-container { display: grid; gap: 10px; margin-bottom: 24px; }
