@@ -159,6 +159,20 @@ body {
 .final-level { font-size: 4.5rem; font-weight: 700; color: var(--navy); line-height: 1.1; margin: 10px 0 2px; }
 .final-name { font-size: 1.15rem; font-weight: 600; margin-bottom: 10px; }
 .final-text { color: #374151; max-width: 460px; margin: 0 auto 22px; }
+.disclaimer {
+    max-width: 480px;
+    margin: 0 auto 18px;
+    padding: 12px 16px;
+    background: #fff8eb;
+    border-left: 4px solid #d97706;
+    border-radius: 8px;
+    text-align: left;
+    font-size: .9rem;
+    color: #4b3a12;
+    line-height: 1.5;
+}
+.disclaimer strong { display: block; margin-bottom: 4px; color: #92400e; }
+
 .thanks { font-size: .93rem; color: var(--muted); max-width: 460px; margin: 0 auto; }
 .send-status { color: var(--err); font-size: .9rem; margin-top: 14px; }
 
