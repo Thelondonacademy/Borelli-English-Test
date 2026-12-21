@@ -8,9 +8,11 @@
 
 const CONFIG = {
     serviceId: 'service_j3awk3k',
-    templateId: 'template_0gsgg5u',      // EmailJS "Test Borelli - notifica a TLA" (vecchio: template_c3fbcji)
+    templateId: 'template_0gsgg5u',      // EmailJS "Test Borelli - notifica a TLA": To {{to_email}}, Bcc {{bcc_email}}, Reply-To {{reply_to}}
     publicKey: 'gvuXhLBLf6F2vkCxF',
-    notifyEmail: 'gastongabrielliotta@gmail.com',
+    notifyEmail: 'gastongabrielliotta@gmail.com',   // riceve sempre il risultato (in copia nascosta)
+    archiveEmail: 'test@thelondonacademy.it',        // archivio, in copia nascosta
+    replyTo: 'info@thelondonacademy.it',              // dove risponde il candidato
     source: 'Test Borelli',
     startLevel: 'A2',
     perLevel: 5,
@@ -276,18 +278,17 @@ function buildReportHtml(partial, level) {
 <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#ffffff;border-collapse:collapse;border-radius:8px;overflow:hidden">
 <tr><td style="background:${NAVY};padding:14px 28px">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
-  <td style="${font}font-size:13px;font-weight:bold;color:#ffffff;letter-spacing:1px">TEST DI LIVELLO BORELLI</td>
+  <td style="${font}font-size:13px;font-weight:bold;color:#ffffff;letter-spacing:1px">RISULTATO TEST DI INGLESE</td>
   <td align="right" style="${font}font-size:12px;color:#c7cbe6">${esc(date)}</td></tr></table>
 </td></tr>
+${partial ? '' : `<tr><td style="padding:24px 28px 0;${font}font-size:15px;color:#111827">Ciao ${esc(c.name.split(' ')[0])}, ecco il risultato del tuo test di inglese.</td></tr>`}
 <tr><td style="padding:24px 28px 4px;border-bottom:1px solid ${LINE}">${headline}<div style="height:18px"></div></td></tr>
-${section('Candidato', `<table role="presentation" cellpadding="0" cellspacing="0">${contact}</table>
-<table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:12px"><tr><td style="background:${RED};border-radius:6px">
-<a href="mailto:${esc(c.email)}?subject=${encodeURIComponent('Il tuo test di inglese')}" style="${font}display:inline-block;padding:10px 18px;font-size:14px;font-weight:bold;color:#ffffff;text-decoration:none">Scrivi al candidato</a></td></tr></table>`)}
+${section('Dati del candidato', `<table role="presentation" cellpadding="0" cellspacing="0">${contact}</table>`)}
 ${blocks ? section('Risultati per livello', `<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${blocks}</table>`) : ''}
 ${weak.length ? section('Da rinforzare', `<div style="${font}font-size:14px;color:#111827;line-height:1.6">${weak.map(esc).join(' · ')}</div>`) : ''}
 ${section(`Errori (${wrong.length})`, wrong.length ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${errors}</table>` : `<div style="${font}font-size:14px;color:#111827">Nessun errore.</div>`)}
 <tr><td style="padding:22px 28px 0"><div style="${font}font-size:13px;color:#4b3a12;background:#fff8eb;border-left:4px solid #d97706;padding:10px 14px;line-height:1.5"><b>Livello indicativo, non certificato.</b> Il test valuta grammatica, lessico e comprensione scritta; parlato e ascolto non sono verificati.</div></td></tr>
-<tr><td style="padding:24px 28px 22px"><div style="${font}font-size:11px;color:#9ca3af;border-top:1px solid ${LINE};padding-top:12px">Inviato automaticamente dal test di livello Borelli · The London Academy</div></td></tr>
+<tr><td style="padding:24px 28px 22px"><div style="${font}font-size:11px;color:#9ca3af;border-top:1px solid ${LINE};padding-top:12px">The London Academy · test di inglese svolto tramite Borelli</div></td></tr>
 </table></td></tr></table>`;
 }
 
@@ -295,36 +296,20 @@ function buildParams(partial) {
     const c = state.candidate;
     const level = partial ? 'INCOMPLETO' : finalLevel();
     const info = LEVEL_INFO[level];
-    const total = state.answers.length;
-    const right = state.answers.filter(a => a.isCorrect).length;
     const subject = partial
-        ? `[Test Borelli] INCOMPLETO — ${c.name}`
-        : `[Test Borelli] ${c.name} — ${level} ${info.name}`;
-    const html = buildReportHtml(partial, level);
+        ? `Test di inglese non completato – ${c.name}`
+        : `Risultato test di inglese – ${c.name}: ${level} ${info.name}`;
 
+    // Completo: al candidato, con copia nascosta a TLA (notifica + archivio).
+    // Incompleto: solo a TLA; rispondendo si scrive al candidato.
     return {
-        // template dedicato: Subject {{subject}}, contenuto {{{report_html}}}, To {{to_email}}, Reply-To {{reply_to}}
         subject,
-        report_html: html,
-        to_email: CONFIG.notifyEmail,
-        reply_to: c.email,
+        report_html: buildReportHtml(partial, level),
+        to_email: partial ? CONFIG.notifyEmail : c.email,
+        bcc_email: partial ? CONFIG.archiveEmail : `${CONFIG.notifyEmail},${CONFIG.archiveEmail}`,
+        reply_to: partial ? c.email : CONFIG.replyTo,
         candidate_name: c.name,
-        candidate_email: c.email,
-        candidate_company: c.company || '—',
-        candidate_phone: c.phone || '—',
-        level,
-        level_name: info ? info.name : 'Test interrotto',
-
-        // vecchio template (template_c3fbcji): finché non si passa a quello dedicato
-        to_name: `[Test Borelli] ${c.name}`,
-        user_level: partial ? 'TEST INCOMPLETO' : `${level} - ${info.name}`,
-        level_description: `Email: ${c.email} · Tel: ${c.phone || '—'} · Azienda: ${c.company || '—'}`,
-        total_questions: total,
-        correct_answers: right,
-        accuracy: total ? Math.round(right / total * 100) : 0,
-        wrong_answers: state.answers.filter(a => !a.isCorrect).map(a => `[${a.level}] ${a.question} → ${a.chosen} (giusta: ${a.correctText})`).join('\n') || 'Nessun errore',
-        suggestions: weakTopics().join(', '),
-        test_date: new Date().toLocaleString('it-IT', { timeZone: 'Europe/Rome' })
+        level
     };
 }
 
