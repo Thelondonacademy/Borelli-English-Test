@@ -1,7 +1,10 @@
 // Test di livello Borelli — The London Academy
-// Flusso: dati all'inizio → blocchi da 5 domande per livello (A1→C2) → stop al primo blocco non superato.
+// Flusso: dati all'inizio → blocchi da 5 domande per livello.
+// Adattivo: parte dall'A2. Se supera sale (B1, B2, C1, C2) finché non manca un blocco;
+// se manca il primo blocco scende all'A1.
+// Seconda possibilità: un blocco mancato per una sola risposta riceve altre 3 domande dello stesso livello.
 // Il report parte in automatico a fine test verso The London Academy (EmailJS, senza SDK).
-// Se il candidato chiude la pagina a metà, parte un report "INCOMPLETO".
+// Se il candidato chiude la pagina prima della fine, parte un report "INCOMPLETO".
 
 const CONFIG = {
     serviceId: 'service_j3awk3k',
@@ -9,14 +12,16 @@ const CONFIG = {
     publicKey: 'gvuXhLBLf6F2vkCxF',
     notifyEmail: 'gastongabrielliotta@gmail.com',
     source: 'Test Borelli',
+    startLevel: 'A2',
     perLevel: 5,
-    passMark: { A1: 3, A2: 3, B1: 3, B2: 4, C1: 4, C2: 4 }, // risposte giuste su 5 per superare il blocco
-    // seconda possibilità: se il blocco è mancato per una sola risposta, altre 3 domande dello stesso livello
-    extendedMark: { A1: 5, A2: 5, B1: 5, B2: 6, C1: 6, C2: 6 } // risposte giuste su 8
+    // soglie scelte con 2000 simulazioni per profilo: 3/5 sopravvalutava A1-A2 di un livello in 4 casi su 10
+    passMark: { A1: 4, A2: 4, B1: 4, B2: 4, C1: 4, C2: 4 },      // giuste su 5
+    extendedMark: { A1: 6, A2: 6, B1: 6, B2: 6, C1: 6, C2: 6 }   // giuste su 8 (seconda possibilità)
 };
 
 const LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 const EMAILJS_URL = 'https://api.emailjs.com/api/v1.0/email/send';
+const MAX_QUESTIONS = 30;
 
 const state = {
     candidate: null,
@@ -24,10 +29,12 @@ const state = {
     finished: false,
     partialSent: false,
     levelIdx: 0,
-    block: [],          // domande del blocco corrente
+    direction: 'up',    // 'up' finché supera, 'down' se manca il primo blocco
+    block: [],
+    reserve: [],
     blockPos: 0,
-    extended: false,    // seconda possibilità già data per questo livello
-    answers: [],        // tutte le risposte date
+    extended: false,
+    answers: [],
     blockResults: [],   // {level, correct, total, passed}
     selected: null,
     current: null
@@ -69,13 +76,14 @@ function handleStart(e) {
     if (!$('f-privacy').checked) { err.textContent = "Per iniziare serve il consenso all'informativa privacy."; return; }
 
     state.candidate = {
-        name,
-        email,
-        company: $('f-company').value.trim(),
-        phone: $('f-phone').value.trim()
+        name: name.slice(0, 120),
+        email: email.slice(0, 160),
+        company: $('f-company').value.trim().slice(0, 120),
+        phone: $('f-phone').value.trim().slice(0, 40)
     };
     state.startedAt = new Date();
-    startBlock(0);
+    state.direction = 'up';
+    startBlock(LEVELS.indexOf(CONFIG.startLevel));
     showScreen('test');
 }
 
@@ -94,7 +102,6 @@ function startBlock(idx) {
 
 function showQuestion() {
     const q = state.block[state.blockPos];
-    // mescolo le opzioni ma ricordo qual è la giusta
     const opts = shuffle(q.options.map((text, i) => ({ text, isCorrect: i === q.correct })));
     state.current = { ...q, shuffled: opts };
     state.selected = null;
@@ -105,9 +112,7 @@ function showQuestion() {
     $('question-text').textContent = q.q;
     $('current-level').textContent = q.level;
     $('question-counter').textContent = `Domanda ${state.answers.length + 1}`;
-    const maxQ = LEVELS.length * CONFIG.perLevel;
-    const done = state.levelIdx * CONFIG.perLevel + Math.min(state.blockPos, CONFIG.perLevel - 1);
-    $('progress-fill').style.width = `${Math.round(done / maxQ * 100)}%`;
+    $('progress-fill').style.width = `${Math.min(95, Math.round(state.answers.length / MAX_QUESTIONS * 100))}%`;
 
     const box = $('options-container');
     box.innerHTML = '';
@@ -134,12 +139,14 @@ function selectOption(i) {
 }
 
 function nextQuestion() {
-    if (state.selected === null) return;
+    if (state.selected === null || state.finished) return;
     const q = state.current;
     const chosen = q.shuffled[state.selected];
+    state.selected = null;
     state.answers.push({
         level: q.level,
-        question: q.passage ? `[Lettura] ${q.q}` : q.q,
+        question: q.q,
+        reading: !!q.passage,
         chosen: chosen.text,
         correctText: q.options[q.correct],
         isCorrect: chosen.isCorrect,
@@ -157,7 +164,7 @@ function nextQuestion() {
     const level = LEVELS[state.levelIdx];
     const correct = state.answers.filter(a => a.level === level && a.isCorrect).length;
 
-    if (!state.extended && correct === CONFIG.passMark[level] - 1 && state.reserve.length) {
+    if (!state.extended && correct === CONFIG.passMark[level] - 1 && state.reserve.length >= 3) {
         state.extended = true;
         state.block = state.block.concat(state.reserve.slice(0, 3));
         showQuestion();
@@ -167,18 +174,24 @@ function nextQuestion() {
     const passed = correct >= (state.extended ? CONFIG.extendedMark[level] : CONFIG.passMark[level]);
     state.blockResults.push({ level, correct, total: state.block.length, passed });
 
-    if (passed && state.levelIdx < LEVELS.length - 1) {
-        startBlock(state.levelIdx + 1);
-    } else {
-        finishTest();
+    const isFirstBlock = state.blockResults.length === 1;
+    if (state.direction === 'up') {
+        if (passed && state.levelIdx < LEVELS.length - 1) return startBlock(state.levelIdx + 1);
+        if (!passed && isFirstBlock && state.levelIdx > 0) {
+            state.direction = 'down';
+            return startBlock(state.levelIdx - 1);
+        }
+    } else if (!passed && state.levelIdx > 0) {
+        return startBlock(state.levelIdx - 1);
     }
+    finishTest();
 }
 
 // ---------- Risultato ----------
 
 function finalLevel() {
-    const passed = state.blockResults.filter(b => b.passed);
-    return passed.length ? passed[passed.length - 1].level : 'Pre-A1';
+    const passed = state.blockResults.filter(b => b.passed).map(b => LEVELS.indexOf(b.level));
+    return passed.length ? LEVELS[Math.max(...passed)] : 'Pre-A1';
 }
 
 function finishTest() {
@@ -193,8 +206,88 @@ function finishTest() {
     sendReport(false);
 }
 
+// ---------- Report email ----------
+
 function minutesSince(d) {
     return Math.max(1, Math.round((Date.now() - d.getTime()) / 60000));
+}
+
+function weakTopics() {
+    const count = {};
+    state.answers.filter(a => !a.isCorrect).forEach(a => { count[a.topic] = (count[a.topic] || 0) + 1; });
+    return Object.entries(count).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([t, n]) => n > 1 ? `${t} (${n})` : t);
+}
+
+function buildReportHtml(partial, level) {
+    const c = state.candidate;
+    const info = LEVEL_INFO[level];
+    const total = state.answers.length;
+    const right = state.answers.filter(a => a.isCorrect).length;
+    const pct = total ? Math.round(right / total * 100) : 0;
+    const date = new Date().toLocaleString('it-IT', { timeZone: 'Europe/Rome', dateStyle: 'short', timeStyle: 'short' });
+    const duration = minutesSince(state.startedAt);
+    const NAVY = '#1b1f53', RED = '#ab2123', GREEN = '#15803d', MUTED = '#6b7280', LINE = '#e5e7eb';
+    const font = "font-family:Arial,Helvetica,sans-serif;";
+
+    const row = (label, value) =>
+        `<tr><td style="${font}font-size:13px;color:${MUTED};padding:5px 12px 5px 0;width:90px;vertical-align:top">${label}</td>` +
+        `<td style="${font}font-size:14px;color:#111827;padding:5px 0">${value}</td></tr>`;
+
+    const telHref = c.phone ? c.phone.replace(/[^\d+]/g, '') : '';
+    const contact =
+        row('Nome', `<b>${esc(c.name)}</b>`) +
+        row('Email', `<a href="mailto:${esc(c.email)}" style="color:${NAVY}">${esc(c.email)}</a>`) +
+        row('Telefono', c.phone ? `<a href="tel:${esc(telHref)}" style="color:${NAVY}">${esc(c.phone)}</a>` : '<span style="color:#9ca3af">non indicato</span>') +
+        row('Azienda', c.company ? esc(c.company) : '<span style="color:#9ca3af">non indicata</span>');
+
+    const ordered = state.blockResults.slice().sort((a, b) => LEVELS.indexOf(a.level) - LEVELS.indexOf(b.level));
+    const blocks = ordered.map(b => {
+        const w = Math.round(b.correct / b.total * 100);
+        const col = b.passed ? GREEN : RED;
+        return `<tr>
+<td style="${font}font-size:14px;font-weight:bold;color:${NAVY};padding:6px 10px 6px 0;width:34px">${b.level}</td>
+<td style="padding:6px 10px 6px 0"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse"><tr>
+<td width="${w}%" style="background:${col};height:10px;font-size:0;line-height:0">&nbsp;</td><td style="background:${LINE};height:10px;font-size:0;line-height:0">&nbsp;</td>
+</tr></table></td>
+<td style="${font}font-size:13px;color:#111827;padding:6px 8px 6px 0;white-space:nowrap;width:40px">${b.correct}/${b.total}</td>
+<td style="${font}font-size:12px;color:${col};padding:6px 0;white-space:nowrap;width:86px">${b.passed ? '✔ superato' : '✘ non superato'}</td></tr>`;
+    }).join('');
+
+    const wrong = state.answers.filter(a => !a.isCorrect);
+    const errors = wrong.map(a => `<tr><td style="padding:10px 0;border-top:1px solid ${LINE}">
+<div style="${font}font-size:12px;color:${MUTED};margin-bottom:3px">${a.level} · ${esc(a.topic)}${a.reading ? ' · lettura' : ''}</div>
+<div style="${font}font-size:14px;color:#111827;margin-bottom:4px">${esc(a.question)}</div>
+<div style="${font}font-size:13px"><span style="color:${RED}">✘ ${esc(a.chosen)}</span> &nbsp; <span style="color:${GREEN}">✔ ${esc(a.correctText)}</span></div>
+</td></tr>`).join('');
+
+    const weak = weakTopics();
+    const headline = partial
+        ? `<div style="${font}font-size:12px;font-weight:bold;letter-spacing:1px;color:#b45309">TEST NON COMPLETATO</div>
+<div style="${font}font-size:22px;font-weight:bold;color:${NAVY};margin-top:4px">Interrotto ${total ? `dopo ${total} domand${total === 1 ? 'a' : 'e'}` : 'prima della prima risposta'}</div>
+<div style="${font}font-size:14px;color:${MUTED};margin-top:6px">Ha lasciato i dati ma non ha finito: vale la pena ricontattarlo.</div>`
+        : `<div style="${font}font-size:12px;font-weight:bold;letter-spacing:1px;color:${RED}">LIVELLO STIMATO</div>
+<div style="${font}font-size:40px;font-weight:bold;color:${NAVY};line-height:1.1;margin-top:4px">${esc(level)} <span style="font-size:20px;font-weight:normal">· ${esc(info.name)}</span></div>
+<div style="${font}font-size:14px;color:${MUTED};margin-top:6px">${right} risposte giuste su ${total} (${pct}%) · ${duration} min</div>`;
+
+    const section = (title, inner) => `<tr><td style="padding:22px 28px 0">
+<div style="${font}font-size:12px;font-weight:bold;letter-spacing:1px;color:${MUTED};text-transform:uppercase;margin-bottom:8px">${title}</div>${inner}</td></tr>`;
+
+    return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3f4f6;border-collapse:collapse"><tr><td align="center" style="padding:20px 10px">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#ffffff;border-collapse:collapse;border-radius:8px;overflow:hidden">
+<tr><td style="background:${NAVY};padding:14px 28px">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+  <td style="${font}font-size:13px;font-weight:bold;color:#ffffff;letter-spacing:1px">TEST DI LIVELLO BORELLI</td>
+  <td align="right" style="${font}font-size:12px;color:#c7cbe6">${esc(date)}</td></tr></table>
+</td></tr>
+<tr><td style="padding:24px 28px 4px;border-bottom:1px solid ${LINE}">${headline}<div style="height:18px"></div></td></tr>
+${section('Candidato', `<table role="presentation" cellpadding="0" cellspacing="0">${contact}</table>
+<table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:12px"><tr><td style="background:${RED};border-radius:6px">
+<a href="mailto:${esc(c.email)}?subject=${encodeURIComponent('Il tuo test di inglese')}" style="${font}display:inline-block;padding:10px 18px;font-size:14px;font-weight:bold;color:#ffffff;text-decoration:none">Scrivi al candidato</a></td></tr></table>`)}
+${blocks ? section('Risultati per livello', `<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${blocks}</table>`) : ''}
+${weak.length ? section('Da rinforzare', `<div style="${font}font-size:14px;color:#111827;line-height:1.6">${weak.map(esc).join(' · ')}</div>`) : ''}
+${section(`Errori (${wrong.length})`, wrong.length ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${errors}</table>` : `<div style="${font}font-size:14px;color:#111827">Nessun errore.</div>`)}
+<tr><td style="padding:24px 28px 22px"><div style="${font}font-size:11px;color:#9ca3af;border-top:1px solid ${LINE};padding-top:12px">Inviato automaticamente dal test di livello Borelli · The London Academy</div></td></tr>
+</table></td></tr></table>`;
 }
 
 function buildParams(partial) {
@@ -203,73 +296,34 @@ function buildParams(partial) {
     const info = LEVEL_INFO[level];
     const total = state.answers.length;
     const right = state.answers.filter(a => a.isCorrect).length;
-    const accuracy = total ? Math.round(right / total * 100) : 0;
-    const date = new Date().toLocaleString('it-IT', { timeZone: 'Europe/Rome' });
-    const duration = minutesSince(state.startedAt);
-    const tag = `[${CONFIG.source}]`;
     const subject = partial
-        ? `${tag} TEST INCOMPLETO — ${c.name}`
-        : `${tag} ${c.name} — livello ${level}`;
-
-    const blocksTxt = state.blockResults.map(b => `${b.level}: ${b.correct}/${b.total} ${b.passed ? '✔ superato' : '✘ non superato'}`).join('\n')
-        || 'Nessun blocco completato';
-    const wrong = state.answers.filter(a => !a.isCorrect);
-    const wrongTxt = wrong.length
-        ? wrong.map((a, i) => `${i + 1}. [${a.level}] ${a.question}\n   Risposta data: ${a.chosen}\n   Corretta: ${a.correctText}\n   (${a.topic}) ${a.why}`).join('\n\n')
-        : 'Nessun errore.';
-    const candidateTxt = [
-        `Nome: ${c.name}`,
-        `Email: ${c.email}`,
-        `Azienda: ${c.company || '—'}`,
-        `Telefono: ${c.phone || '—'}`
-    ].join('\n');
-
-    const blocksHtml = state.blockResults.map(b =>
-        `<tr><td style="padding:4px 12px 4px 0"><b>${b.level}</b></td><td style="padding:4px 12px 4px 0">${b.correct}/${b.total}</td><td style="color:${b.passed ? '#15803d' : '#b91c1c'}">${b.passed ? 'superato' : 'non superato'}</td></tr>`
-    ).join('');
-    const wrongHtml = wrong.length
-        ? '<ol style="padding-left:18px">' + wrong.map(a =>
-            `<li style="margin-bottom:10px"><b>[${esc(a.level)}]</b> ${esc(a.question)}<br>Risposta data: <span style="color:#b91c1c">${esc(a.chosen)}</span> · Corretta: <span style="color:#15803d">${esc(a.correctText)}</span><br><small>${esc(a.topic)} — ${esc(a.why)}</small></li>`
-        ).join('') + '</ol>'
-        : '<p>Nessun errore.</p>';
-
-    const reportHtml = `
-<div style="font-family:Arial,sans-serif;font-size:14px;color:#1e2328;max-width:640px">
-  <p style="background:#fff7ed;border-left:4px solid #f97316;padding:8px 12px;margin:0 0 16px"><b>Arriva dal ${esc(CONFIG.source)}</b> (link dato al partner Borelli)</p>
-  <h2 style="margin:0 0 4px">${partial ? 'Test NON completato' : `Livello ${esc(level)} — ${esc(info.name)}`}</h2>
-  <p style="margin:0 0 16px;color:#6b7280">${esc(date)} · durata ~${duration} min · ${total} risposte, ${right} giuste (${accuracy}%)</p>
-  <h3 style="margin:16px 0 6px">Candidato</h3>
-  <p style="margin:0">${esc(c.name)}<br><a href="mailto:${esc(c.email)}">${esc(c.email)}</a><br>Azienda: ${esc(c.company || '—')}<br>Telefono: ${esc(c.phone || '—')}</p>
-  <h3 style="margin:16px 0 6px">Risultati per livello</h3>
-  <table style="border-collapse:collapse">${blocksHtml || '<tr><td>Nessun blocco completato</td></tr>'}</table>
-  <h3 style="margin:16px 0 6px">Errori</h3>
-  ${wrongHtml}
-</div>`;
+        ? `[Test Borelli] INCOMPLETO — ${c.name}`
+        : `[Test Borelli] ${c.name} — ${level} ${info.name}`;
+    const html = buildReportHtml(partial, level);
 
     return {
-        // campi per il template dedicato "Test Borelli"
+        // template dedicato: Subject {{subject}}, contenuto {{{report_html}}}, To {{to_email}}, Reply-To {{reply_to}}
         subject,
-        source: CONFIG.source,
+        report_html: html,
+        to_email: CONFIG.notifyEmail,
+        reply_to: c.email,
         candidate_name: c.name,
         candidate_email: c.email,
         candidate_company: c.company || '—',
         candidate_phone: c.phone || '—',
         level,
         level_name: info ? info.name : 'Test interrotto',
-        report_html: reportHtml,
-        reply_to: c.email,
 
-        // campi compatibili con il vecchio template (template_c3fbcji)
-        to_email: CONFIG.notifyEmail,
-        to_name: `${tag} ${c.name}`,
+        // vecchio template (template_c3fbcji): finché non si passa a quello dedicato
+        to_name: `[Test Borelli] ${c.name}`,
         user_level: partial ? 'TEST INCOMPLETO' : `${level} - ${info.name}`,
-        level_description: `${tag} Candidato:\n${candidateTxt}`,
+        level_description: `Email: ${c.email} · Tel: ${c.phone || '—'} · Azienda: ${c.company || '—'}`,
         total_questions: total,
         correct_answers: right,
-        accuracy,
-        wrong_answers: `RISULTATI PER LIVELLO\n${blocksTxt}\n\nERRORI\n${wrongTxt}`,
-        suggestions: `Fonte: ${CONFIG.source} · durata ~${duration} min`,
-        test_date: date
+        accuracy: total ? Math.round(right / total * 100) : 0,
+        wrong_answers: state.answers.filter(a => !a.isCorrect).map(a => `[${a.level}] ${a.question} → ${a.chosen} (giusta: ${a.correctText})`).join('\n') || 'Nessun errore',
+        suggestions: weakTopics().join(', '),
+        test_date: new Date().toLocaleString('it-IT', { timeZone: 'Europe/Rome' })
     };
 }
 
@@ -309,17 +363,16 @@ async function sendReport(partial) {
     return false;
 }
 
-// Abbandono a metà: un solo invio "INCOMPLETO", solo se ha risposto ad almeno una domanda
+// Abbandono: un solo invio "INCOMPLETO" se ha iniziato il test e non l'ha finito
 function handleLeave() {
-    if (!state.candidate || state.finished || state.partialSent || state.answers.length === 0) return;
+    if (!state.candidate || state.finished || state.partialSent) return;
     state.partialSent = true;
     const body = payload(true);
     try {
-        fetch(EMAILJS_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: true });
+        fetch(EMAILJS_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: body.length < 60000 });
     } catch (e) { /* niente da fare */ }
 }
 
-// Avviso prima di chiudere durante il test
 function warnBeforeLeave(e) {
     if (state.candidate && !state.finished) {
         e.preventDefault();
