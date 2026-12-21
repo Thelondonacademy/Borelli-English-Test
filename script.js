@@ -286,7 +286,7 @@ ${section('Candidato', `<table role="presentation" cellpadding="0" cellspacing="
 ${blocks ? section('Risultati per livello', `<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${blocks}</table>`) : ''}
 ${weak.length ? section('Da rinforzare', `<div style="${font}font-size:14px;color:#111827;line-height:1.6">${weak.map(esc).join(' · ')}</div>`) : ''}
 ${section(`Errori (${wrong.length})`, wrong.length ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${errors}</table>` : `<div style="${font}font-size:14px;color:#111827">Nessun errore.</div>`)}
-<tr><td style="padding:22px 28px 0"><div style="${font}font-size:13px;color:#4b3a12;background:#fff8eb;border-left:4px solid #d97706;padding:10px 14px;line-height:1.5"><b>Livello indicativo, non certificato.</b> Il test valuta grammatica, lessico e comprensione scritta; parlato e ascolto non sono verificati. Al candidato è stato detto di aspettarsi un breve colloquio orale di conferma.</div></td></tr>
+<tr><td style="padding:22px 28px 0"><div style="${font}font-size:13px;color:#4b3a12;background:#fff8eb;border-left:4px solid #d97706;padding:10px 14px;line-height:1.5"><b>Livello indicativo, non certificato.</b> Il test valuta grammatica, lessico e comprensione scritta; parlato e ascolto non sono verificati.</div></td></tr>
 <tr><td style="padding:24px 28px 22px"><div style="${font}font-size:11px;color:#9ca3af;border-top:1px solid ${LINE};padding-top:12px">Inviato automaticamente dal test di livello Borelli · The London Academy</div></td></tr>
 </table></td></tr></table>`;
 }
