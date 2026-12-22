@@ -12,6 +12,9 @@ const CONFIG = {
     // EmailJS "Test Borelli - notifica a TLA": destinatari FISSI nel template (To selezione@borellisrl.it,
     // Bcc test@thelondonacademy.it). Dal browser non si può cambiare chi riceve. Reply-To {{reply_to}} = candidato.
     templateId: 'template_0gsgg5u',
+    // EmailJS "Test Borelli - copia candidato": To {{to_email}} = candidato. Testo fisso nel template,
+    // qui si passano solo valori brevi (escapati da EmailJS): nessun HTML libero verso indirizzi variabili.
+    candidateTemplateId: 'template_evd9k4k',
     publicKey: 'gvuXhLBLf6F2vkCxF',
     timeLimit: { normal: 60, reading: 150 },          // secondi per domanda
     source: 'Test Borelli',
@@ -239,7 +242,35 @@ function finishTest() {
     $('final-text').textContent = info.text;
     $('progress-fill').style.width = '100%';
     showScreen('result');
-    sendReport(false);
+    sendAll();
+}
+
+async function sendAll() {
+    await sendReport(false);
+    await new Promise(r => setTimeout(r, 1200));   // EmailJS: max ~1 invio al secondo
+    const ok = await postEmail(candidatePayload());
+    if (!ok) $('candidate-note').textContent = "Non siamo riusciti a mandarti la copia via email, ma il risultato è stato registrato.";
+}
+
+function candidatePayload() {
+    const c = state.candidate;
+    const level = finalLevel();
+    const info = LEVEL_INFO[level];
+    const ordered = state.blockResults.slice().sort((a, b) => LEVELS.indexOf(a.level) - LEVELS.indexOf(b.level));
+    return JSON.stringify({
+        service_id: CONFIG.serviceId,
+        template_id: CONFIG.candidateTemplateId,
+        user_id: CONFIG.publicKey,
+        template_params: {
+            to_email: c.email,
+            candidate_first: c.name.split(' ')[0].slice(0, 40),
+            level,
+            level_name: info.name,
+            level_text: info.text,
+            levels_summary: ordered.map(b => `${b.level}: ${b.correct}/${b.total} ${b.passed ? '✔' : '✘'}`).join('  ·  '),
+            weak_topics: weakTopics().map(t => t.replace(/ \(\d+\)$/, '')).join(', ') || 'nessuno in particolare'
+        }
+    });
 }
 
 // ---------- Report email ----------
@@ -371,7 +402,18 @@ function payload(partial) {
 
 async function sendReport(partial) {
     const status = $('send-status');
-    const body = payload(partial);
+    const ok = await postEmail(payload(partial));
+    if (ok) {
+        if (status) status.textContent = '';
+        return true;
+    }
+    if (status && !partial) {
+        status.textContent = "Non siamo riusciti a inviare il risultato. Fai uno screenshot di questa pagina e mandalo a Borelli Srl.";
+    }
+    return false;
+}
+
+async function postEmail(body) {
     for (let attempt = 1; attempt <= 3; attempt++) {
         try {
             const res = await fetch(EMAILJS_URL, {
@@ -380,18 +422,12 @@ async function sendReport(partial) {
                 body,
                 keepalive: body.length < 60000
             });
-            if (res.ok) {
-                if (status) status.textContent = '';
-                return true;
-            }
+            if (res.ok) return true;
             console.error('EmailJS', res.status, await res.text());
         } catch (e) {
             console.error('EmailJS', e);
         }
         await new Promise(r => setTimeout(r, attempt * 1500));
-    }
-    if (status && !partial) {
-        status.textContent = "Non siamo riusciti a inviare il risultato. Fai uno screenshot di questa pagina e mandalo a The London Academy.";
     }
     return false;
 }

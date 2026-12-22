@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=9">
+    <link rel="stylesheet" href="styles.css?v=10">
 </head>
 <body>
     <main class="container">
@@ -58,7 +58,7 @@
                 </div>
                 <label class="check">
                     <input type="checkbox" id="f-privacy" required>
-                    <span>Ho letto l'<a href="https://www.thelondonacademy.it/privacy/" target="_blank" rel="noopener">informativa privacy</a> e acconsento all'invio del risultato a Borelli Srl e a The London Academy. *</span>
+                    <span>Ho letto l'<a href="https://www.thelondonacademy.it/privacy/" target="_blank" rel="noopener">informativa privacy</a> e acconsento all'invio del risultato al mio indirizzo email, a Borelli Srl e a The London Academy. *</span>
                 </label>
                 <p id="form-error" class="form-error" role="alert"></p>
                 <button type="submit" class="primary-btn">Inizia il test</button>
@@ -95,14 +95,15 @@
                     <strong>È un'indicazione, non una certificazione.</strong>
                     Questo test misura grammatica, lessico e comprensione di testi scritti. Non valuta il parlato né l'ascolto, che spesso sono a un livello diverso.
                 </div>
-                <p class="thanks">Grazie! Il risultato è stato inviato a Borelli Srl.</p>
+                <p class="thanks">Grazie! Il risultato è stato inviato a Borelli Srl e ti abbiamo mandato una copia via email (se non la trovi, controlla nello spam).</p>
+                <p id="candidate-note" class="send-status"></p>
                 <p id="send-status" class="send-status"></p>
             </div>
         </section>
 
     </main>
 
-    <script src="questions.js?v=9"></script>
-    <script src="script.js?v=9"></script>
+    <script src="questions.js?v=10"></script>
+    <script src="script.js?v=10"></script>
 </body>
 </html>
