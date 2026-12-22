@@ -126,6 +126,8 @@ body {
 .test-meta { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; font-size: .88rem; color: var(--muted); }
 .level-pill { background: var(--bg); padding: 3px 10px; border-radius: 99px; }
 .level-pill strong { color: var(--navy); }
+.timer { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--navy); min-width: 44px; text-align: right; }
+.timer.low { color: var(--red); }
 
 .passage {
     margin: 8px 0 18px;

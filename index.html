@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=8">
+    <link rel="stylesheet" href="styles.css?v=9">
 </head>
 <body>
     <main class="container">
@@ -27,6 +27,8 @@
                 <ul class="how">
                     <li>Rispondi senza dizionario né traduttori: serve a capire il tuo livello reale.</li>
                     <li>Il test sale di livello finché rispondi bene e si ferma da solo.</li>
+                    <li>Hai 60 secondi per ogni domanda (2 minuti e mezzo per quelle con un testo da leggere).</li>
+                    <li>Resta su questa pagina fino alla fine: le uscite dalla pagina vengono registrate.</li>
                     <li>Se non conosci una risposta, scegli quella che ti sembra più probabile.</li>
                     <li>Il risultato è un livello indicativo: il test valuta la parte scritta e la lettura, non il parlato e l'ascolto.</li>
                 </ul>
@@ -56,7 +58,7 @@
                 </div>
                 <label class="check">
                     <input type="checkbox" id="f-privacy" required>
-                    <span>Ho letto l'<a href="https://www.thelondonacademy.it/privacy/" target="_blank" rel="noopener">informativa privacy</a> e acconsento all'invio del risultato al mio indirizzo email e a The London Academy. *</span>
+                    <span>Ho letto l'<a href="https://www.thelondonacademy.it/privacy/" target="_blank" rel="noopener">informativa privacy</a> e acconsento all'invio del risultato a Borelli Srl e a The London Academy. *</span>
                 </label>
                 <p id="form-error" class="form-error" role="alert"></p>
                 <button type="submit" class="primary-btn">Inizia il test</button>
@@ -70,6 +72,7 @@
                 <div class="test-meta">
                     <span id="question-counter">Domanda 1</span>
                     <span class="level-pill">Livello <strong id="current-level">A1</strong></span>
+                    <span id="timer" class="timer">60 s</span>
                 </div>
             </div>
             <div class="card-body">
@@ -92,14 +95,14 @@
                     <strong>È un'indicazione, non una certificazione.</strong>
                     Questo test misura grammatica, lessico e comprensione di testi scritti. Non valuta il parlato né l'ascolto, che spesso sono a un livello diverso.
                 </div>
-                <p class="thanks">Grazie! Ti abbiamo inviato una copia del risultato via email. Se non la trovi, controlla anche la cartella spam.</p>
+                <p class="thanks">Grazie! Il risultato è stato inviato a Borelli Srl.</p>
                 <p id="send-status" class="send-status"></p>
             </div>
         </section>
 
     </main>
 
-    <script src="questions.js?v=8"></script>
-    <script src="script.js?v=8"></script>
+    <script src="questions.js?v=9"></script>
+    <script src="script.js?v=9"></script>
 </body>
 </html>

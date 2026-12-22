@@ -2,23 +2,24 @@
 // Flusso: dati all'inizio → blocchi da 5 domande per livello.
 // Adattivo: parte dall'A2. Se supera sale (B1, B2, C1, C2) finché non manca un blocco;
 // se manca il primo blocco scende all'A1.
-// Seconda possibilità: un blocco mancato per una sola risposta riceve altre 3 domande dello stesso livello.
-// Il report parte in automatico a fine test verso The London Academy (EmailJS, senza SDK).
-// Se il candidato chiude la pagina prima della fine, parte un report "INCOMPLETO".
+// Casi al limite (una risposta sopra o sotto la soglia): altre 3 domande dello stesso livello, in entrambe le direzioni.
+// Tempo limite per domanda; uscite dalla pagina e tempi vengono riportati nel report.
+// Il report parte in automatico a fine test a selezione@borellisrl.it, con copia nascosta a test@thelondonacademy.it.
+// Se il candidato chiude la pagina prima della fine, parte un report "NON COMPLETATO" agli stessi indirizzi.
 
 const CONFIG = {
     serviceId: 'service_j3awk3k',
-    templateId: 'template_0gsgg5u',      // EmailJS "Test Borelli - notifica a TLA": To {{to_email}}, Bcc {{bcc_email}}, Reply-To {{reply_to}}
+    // EmailJS "Test Borelli - notifica a TLA": destinatari FISSI nel template (To selezione@borellisrl.it,
+    // Bcc test@thelondonacademy.it). Dal browser non si può cambiare chi riceve. Reply-To {{reply_to}} = candidato.
+    templateId: 'template_0gsgg5u',
     publicKey: 'gvuXhLBLf6F2vkCxF',
-    notifyEmail: 'gastongabrielliotta@gmail.com',   // riceve sempre il risultato (in copia nascosta)
-    archiveEmail: 'test@thelondonacademy.it',        // archivio, in copia nascosta
-    replyTo: 'info@thelondonacademy.it',              // dove risponde il candidato
+    timeLimit: { normal: 60, reading: 150 },          // secondi per domanda
     source: 'Test Borelli',
     startLevel: 'A2',
     perLevel: 5,
     // soglie scelte con 2000 simulazioni per profilo: 3/5 sopravvalutava A1-A2 di un livello in 4 casi su 10
     passMark: { A1: 4, A2: 4, B1: 4, B2: 4, C1: 4, C2: 4 },      // giuste su 5
-    extendedMark: { A1: 6, A2: 6, B1: 6, B2: 6, C1: 6, C2: 6 }   // giuste su 8 (seconda possibilità)
+    extendedMark: { A1: 6, A2: 6, B1: 6, B2: 6, C1: 6, C2: 6 }   // giuste su 8 (casi al limite: 3/5 o 4/5)
 };
 
 const LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
@@ -38,6 +39,10 @@ const state = {
     extended: false,
     answers: [],
     blockResults: [],   // {level, correct, total, passed}
+    leaves: 0,          // quante volte ha lasciato la pagina durante il test
+    leftThisQuestion: false,
+    qStart: 0,
+    timer: null,
     selected: null,
     current: null
 };
@@ -85,6 +90,7 @@ function handleStart(e) {
     };
     state.startedAt = new Date();
     state.direction = 'up';
+    state.leaves = 0;
     startBlock(LEVELS.indexOf(CONFIG.startLevel));
     showScreen('test');
 }
@@ -116,6 +122,8 @@ function showQuestion() {
     $('question-counter').textContent = `Domanda ${state.answers.length + 1}`;
     $('progress-fill').style.width = `${Math.min(95, Math.round(state.answers.length / MAX_QUESTIONS * 100))}%`;
 
+    startTimer(q.passage ? CONFIG.timeLimit.reading : CONFIG.timeLimit.normal);
+
     const box = $('options-container');
     box.innerHTML = '';
     opts.forEach((o, i) => {
@@ -131,6 +139,24 @@ function showQuestion() {
     $('next-btn').disabled = true;
 }
 
+function startTimer(seconds) {
+    clearInterval(state.timer);
+    state.qStart = Date.now();
+    state.leftThisQuestion = false;
+    const el = $('timer');
+    const tick = () => {
+        const left = Math.max(0, seconds - Math.floor((Date.now() - state.qStart) / 1000));
+        el.textContent = `${left} s`;
+        el.classList.toggle('low', left <= 10);
+        if (left === 0) {
+            clearInterval(state.timer);
+            nextQuestion(true);
+        }
+    };
+    tick();
+    state.timer = setInterval(tick, 250);
+}
+
 function selectOption(i) {
     state.selected = i;
     document.querySelectorAll('.option').forEach((el, j) => {
@@ -140,10 +166,13 @@ function selectOption(i) {
     $('next-btn').disabled = false;
 }
 
-function nextQuestion() {
-    if (state.selected === null || state.finished) return;
+function nextQuestion(timedOut = false) {
+    if (state.finished || (!timedOut && state.selected === null)) return;
+    clearInterval(state.timer);
     const q = state.current;
-    const chosen = q.shuffled[state.selected];
+    const chosen = (timedOut && state.selected === null)
+        ? { text: '(tempo scaduto)', isCorrect: false }
+        : q.shuffled[state.selected];
     state.selected = null;
     state.answers.push({
         level: q.level,
@@ -153,7 +182,10 @@ function nextQuestion() {
         correctText: q.options[q.correct],
         isCorrect: chosen.isCorrect,
         topic: q.topic,
-        why: q.why
+        why: q.why,
+        seconds: Math.round((Date.now() - state.qStart) / 1000),
+        timedOut: timedOut && chosen.text === '(tempo scaduto)',
+        leftPage: state.leftThisQuestion
     });
     state.blockPos++;
 
@@ -166,7 +198,8 @@ function nextQuestion() {
     const level = LEVELS[state.levelIdx];
     const correct = state.answers.filter(a => a.level === level && a.isCorrect).length;
 
-    if (!state.extended && correct === CONFIG.passMark[level] - 1 && state.reserve.length >= 3) {
+    const borderline = correct === CONFIG.passMark[level] - 1 || correct === CONFIG.passMark[level];
+    if (!state.extended && borderline && state.reserve.length >= 3) {
         state.extended = true;
         state.block = state.block.concat(state.reserve.slice(0, 3));
         showQuestion();
@@ -198,6 +231,7 @@ function finalLevel() {
 
 function finishTest() {
     state.finished = true;
+    clearInterval(state.timer);
     const level = finalLevel();
     const info = LEVEL_INFO[level];
     $('final-level').textContent = level;
@@ -249,7 +283,7 @@ function buildReportHtml(partial, level) {
         return `<tr>
 <td style="${font}font-size:14px;font-weight:bold;color:${NAVY};padding:6px 10px 6px 0;width:34px">${b.level}</td>
 <td style="padding:6px 10px 6px 0"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse"><tr>
-<td width="${w}%" style="background:${col};height:10px;font-size:0;line-height:0">&nbsp;</td><td style="background:${LINE};height:10px;font-size:0;line-height:0">&nbsp;</td>
+${w > 0 ? `<td width="${w}%" style="background:${col};height:10px;font-size:0;line-height:0">&nbsp;</td>` : ''}${w < 100 ? `<td style="background:${LINE};height:10px;font-size:0;line-height:0">&nbsp;</td>` : ''}
 </tr></table></td>
 <td style="${font}font-size:13px;color:#111827;padding:6px 8px 6px 0;white-space:nowrap;width:40px">${b.correct}/${b.total}</td>
 <td style="${font}font-size:12px;color:${col};padding:6px 0;white-space:nowrap;width:86px">${b.passed ? '✔ superato' : '✘ non superato'}</td></tr>`;
@@ -263,10 +297,24 @@ function buildReportHtml(partial, level) {
 </td></tr>`).join('');
 
     const weak = weakTopics();
+
+    // Affidabilità: uscite dalla pagina, tempo scaduto, risposte troppo rapide
+    const timedOut = state.answers.filter(a => a.timedOut).length;
+    const fast = state.answers.filter(a => !a.timedOut && a.seconds <= 2).length;
+    const avgSec = total ? Math.round(state.answers.reduce((t, a) => t + a.seconds, 0) / total) : 0;
+    const flag = state.leaves > 0;
+    const relRows =
+        row('Uscite', flag
+            ? `<b style="color:${RED}">⚠ ha lasciato la pagina ${state.leaves} ${state.leaves === 1 ? 'volta' : 'volte'}</b><br><span style="font-size:12px;color:${MUTED}">possibile uso di traduttori o altri aiuti: il livello potrebbe essere sovrastimato</span>`
+            : `<span style="color:${GREEN}">nessuna</span>`) +
+        row('Tempo medio', `${avgSec} s per domanda`) +
+        row('Tempo scaduto', `${timedOut}`) +
+        (fast ? row('Risposte lampo', `${fast} risposte in 2 s o meno`) : '');
+
     const headline = partial
         ? `<div style="${font}font-size:12px;font-weight:bold;letter-spacing:1px;color:#b45309">TEST NON COMPLETATO</div>
 <div style="${font}font-size:22px;font-weight:bold;color:${NAVY};margin-top:4px">Interrotto ${total ? `dopo ${total} domand${total === 1 ? 'a' : 'e'}` : 'prima della prima risposta'}</div>
-<div style="${font}font-size:14px;color:${MUTED};margin-top:6px">Ha lasciato i dati ma non ha finito: vale la pena ricontattarlo.</div>`
+<div style="${font}font-size:14px;color:${MUTED};margin-top:6px">Ha inserito i dati ma non ha terminato il test.</div>`
         : `<div style="${font}font-size:12px;font-weight:bold;letter-spacing:1px;color:${RED}">LIVELLO STIMATO</div>
 <div style="${font}font-size:40px;font-weight:bold;color:${NAVY};line-height:1.1;margin-top:4px">${esc(level)} <span style="font-size:20px;font-weight:normal">· ${esc(info.name)}</span></div>
 <div style="${font}font-size:14px;color:${MUTED};margin-top:6px">${right} risposte giuste su ${total} (${pct}%) · ${duration} min</div>`;
@@ -281,9 +329,9 @@ function buildReportHtml(partial, level) {
   <td style="${font}font-size:13px;font-weight:bold;color:#ffffff;letter-spacing:1px">RISULTATO TEST DI INGLESE</td>
   <td align="right" style="${font}font-size:12px;color:#c7cbe6">${esc(date)}</td></tr></table>
 </td></tr>
-${partial ? '' : `<tr><td style="padding:24px 28px 0;${font}font-size:15px;color:#111827">Ciao ${esc(c.name.split(' ')[0])}, ecco il risultato del tuo test di inglese.</td></tr>`}
 <tr><td style="padding:24px 28px 4px;border-bottom:1px solid ${LINE}">${headline}<div style="height:18px"></div></td></tr>
 ${section('Dati del candidato', `<table role="presentation" cellpadding="0" cellspacing="0">${contact}</table>`)}
+${total ? section('Svolgimento', `<table role="presentation" cellpadding="0" cellspacing="0">${relRows}</table>`) : ''}
 ${blocks ? section('Risultati per livello', `<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${blocks}</table>`) : ''}
 ${weak.length ? section('Da rinforzare', `<div style="${font}font-size:14px;color:#111827;line-height:1.6">${weak.map(esc).join(' · ')}</div>`) : ''}
 ${section(`Errori (${wrong.length})`, wrong.length ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${errors}</table>` : `<div style="${font}font-size:14px;color:#111827">Nessun errore.</div>`)}
@@ -296,18 +344,17 @@ function buildParams(partial) {
     const c = state.candidate;
     const level = partial ? 'INCOMPLETO' : finalLevel();
     const info = LEVEL_INFO[level];
+    const warn = state.leaves > 0 ? ' ⚠' : '';
     const subject = partial
         ? `Test di inglese non completato – ${c.name}`
-        : `Risultato test di inglese – ${c.name}: ${level} ${info.name}`;
+        : `Risultato test di inglese – ${c.name}: ${level} ${info.name}${warn}`;
 
-    // Completo: al candidato, con copia nascosta a TLA (notifica + archivio).
-    // Incompleto: solo a TLA; rispondendo si scrive al candidato.
+    // I destinatari NON si passano da qui: sono fissi nel template EmailJS
+    // (To selezione@borellisrl.it, Bcc test@thelondonacademy.it).
     return {
         subject,
         report_html: buildReportHtml(partial, level),
-        to_email: partial ? CONFIG.notifyEmail : c.email,
-        bcc_email: partial ? CONFIG.archiveEmail : `${CONFIG.notifyEmail},${CONFIG.archiveEmail}`,
-        reply_to: partial ? c.email : CONFIG.replyTo,
+        reply_to: c.email,
         candidate_name: c.name,
         level
     };
@@ -368,7 +415,13 @@ function warnBeforeLeave(e) {
 
 document.addEventListener('DOMContentLoaded', () => {
     $('start-form').addEventListener('submit', handleStart);
-    $('next-btn').addEventListener('click', nextQuestion);
+    $('next-btn').addEventListener('click', () => nextQuestion(false));
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden && state.candidate && !state.finished) {
+            state.leaves++;
+            state.leftThisQuestion = true;
+        }
+    });
     window.addEventListener('beforeunload', warnBeforeLeave);
     window.addEventListener('pagehide', handleLeave);
 });
